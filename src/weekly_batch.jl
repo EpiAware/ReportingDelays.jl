@@ -123,7 +123,8 @@ _release_name(released) = released
 # report on any date since the release before.
 function _published(p, opened, d, t)
     s = t + d - 1
-    total = zero(eltype(p))
+    # A sum on every date, so that ReverseDiff gives every chance one type.
+    total = zero(eltype(p)) + zero(eltype(p))
     s <= length(opened) && opened[s] > 0 || return total
     for from in max(1, opened[s] - t + 1):min(d, size(p, 1))
         total += _at(p, from, t)
