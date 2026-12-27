@@ -18,19 +18,18 @@ published = weekly_batch(made; released = Thursday)
 
 # The delay to publication depends on the day of the case.
 
-function delay_table(d, day, label)
-    chances = d.chances[:, findfirst(d.days .== day)]
+function delay_table(date, label)
     return DataFrame(
-        delay = 0:(length(chances) - 1), chance = chances, day = label
+        delay = 0:16, chance = pdf.(delay_on(published, date), 0:16),
+        day = label
     )
 end
 by_day = vcat(
-    delay_table(published, Date(2026, 1, 19), "Case on a Monday"),
-    delay_table(published, Date(2026, 1, 21), "Case on a Wednesday")
+    delay_table(Date(2026, 1, 19), "Case on a Monday"),
+    delay_table(Date(2026, 1, 21), "Case on a Wednesday")
 )
 draw(
-    data(@subset(by_day, :delay .<= 16)) *
-        mapping(:delay, :chance; layout = :day) * visual(BarPlot);
+    data(by_day) * mapping(:delay, :chance; layout = :day) * visual(BarPlot);
     axis = (xlabel = "Days from case to publication", ylabel = "Chance")
 )
 

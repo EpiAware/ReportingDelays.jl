@@ -70,18 +70,15 @@ end
     @test expected(late, cases) ≈ expected(slow, cases)
 end
 
-@testitem "changed_on errors, printing and types" setup = [Changes] begin
+@testitem "changed_on errors and types" setup = [Changes] begin
     @test_throws "date => delay" changed_on(slow, change, fast; days)
     @test_throws "date => delay" changed_on(slow; days)
     @test_throws "in date order" changed_on(
         slow, change => fast, change => slow; days
     )
-    delay = @inferred changed_on(
-        slow, change => LogNormal(0.4, 0.5); days, max_delay = 20
-    )
-    @test size(delay.chances, 1) == 21
-    @test sprint(show, delay) ==
-        "changed_on([0.1, 0.2, 0.3, 0.25, 0.15], " *
-        "2026-01-15 => LogNormal(0.4, 0.5); " *
-        "days = 2026-01-05:Day(1):2026-02-01)"
+    fitted = LogNormal(0.4, 0.5)
+    delay = @inferred changed_on(slow, change => fitted; days)
+    @test size(delay.chances, 1) > length(slow)
+    longer = changed_on(fitted, change => fitted; days, max_delay = 20)
+    @test size(longer.chances, 1) == 21
 end

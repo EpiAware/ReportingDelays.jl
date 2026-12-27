@@ -72,7 +72,7 @@ end
     end
 end
 
-@testitem "weekly_batch errors, printing and types" setup = [Batches] begin
+@testitem "weekly_batch errors and types" setup = [Batches] begin
     @test_throws "from 1, Monday" weekly_batch(base; released = 8, days)
     @test_throws "such as Thursday" weekly_batch(base; released = "Thu", days)
     @test_throws "in order" weekly_batch(
@@ -81,13 +81,6 @@ end
     @test_throws "nothing is published" weekly_batch(
         base; released = [Date(2025, 1, 1)], days
     )
-    delay = @inferred weekly_batch(base; released = Thursday, days)
+    @inferred weekly_batch(base; released = Thursday, days)
     @inferred weekly_batch(base; released = releases, days)
-    @test sprint(show, delay) ==
-        "weekly_batch([0.2, 0.3, 0.25, 0.15, 0.1]; released = Thursday, " *
-        "days = 2026-01-05:Day(1):2026-02-08)"
-    listed = weekly_batch(base; released = releases, days)
-    @test occursin(
-        "released = [2026-01-08, 2026-01-15, 2026-01-30]", sprint(show, listed)
-    )
 end

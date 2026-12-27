@@ -78,3 +78,40 @@ end
     cmd = `$(Base.julia_cmd()) --startup-file=no --project=$project -e $code`
     @test success(pipeline(cmd; stderr))
 end
+
+@testitem "history gives the reports of earlier cases" begin
+    using Dates, Distributions
+    days = Date(2026, 3, 2):Day(1):Date(2026, 3, 29)
+    cases = [100.0 + 7t for t in 1:length(days)]
+    for delay in (
+            [0.2, 0.4, 0.3, 0.1], LogNormal(1.0, 0.5),
+            weekday_effect([0.2, 0.4, 0.4], [0, 0, 0, 0, 0, -1, -1]; days),
+        )
+        whole = expected(delay, cases)
+        later = expected(delay, cases[15:end]; history = cases[1:14])
+        @test later ≈ whole[15:end]
+    end
+    # Steady cases give steady reports from the first day.
+    steady = expected([0.5, 0.5], fill(10.0, 5); history = [10.0])
+    @test steady ≈ fill(10.0, 5)
+end
+
+@testitem "expected takes a row of cases for each group" begin
+    using Dates
+    days = Date(2026, 3, 2):Day(1):Date(2026, 3, 15)
+    young = [100.0 + 7t for t in 1:length(days)]
+    old = [50.0 + 2t^2 for t in 1:length(days)]
+    both = permutedims([young old])
+    delay = weekday_effect([0.2, 0.4, 0.4], [0, 0, 0, 0, 0, -1, -1]; days)
+    for d in (delay, [0.2, 0.4, 0.4])
+        got = @inferred expected(d, both)
+        @test got ≈ permutedims([expected(d, young) expected(d, old)])
+        later = expected(d, both[:, 6:end]; history = both[:, 1:5])
+        @test later ≈ got[:, 6:end]
+    end
+    @test_throws "got 2 days of cases" expected(delay, both')
+    @test_throws "and 3 of history" expected(delay, young; history = ones(3))
+    @test_throws "has the form of `cases`" expected(
+        [0.5, 0.5], both; history = ones(3)
+    )
+end

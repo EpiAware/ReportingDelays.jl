@@ -1,4 +1,4 @@
-# The chance of a report on each day after the event, day 0 first. What lies
+# The chance of a report on each day after the case, day 0 first. What lies
 # past the longest delay is left out and not made up for elsewhere, and
 # `delay_lags` keeps it small.
 function _masses(delay, max_delay)
@@ -19,6 +19,34 @@ function _masses(p::AbstractVector{<:Real}, max_delay)
         )
     )
     return p
+end
+function _masses(delay::DelayByDay, max_delay)
+    max_delay === nothing || throw(
+        ArgumentError(
+            "this delay already has its longest, " *
+                "$(size(delay.chances, 1) - 1) days, so leave out `max_delay`"
+        )
+    )
+    return delay.chances
+end
+
+# The dates of the cases: a delay by day has its own.
+_days(delay::DelayByDay) = delay.days
+function _days(delay)
+    throw(
+        ArgumentError(
+            "give the dates of the cases, such as " *
+                "`days = Date(2026, 1, 5):Day(1):Date(2026, 2, 1)`"
+        )
+    )
+end
+
+# The chances of a delay for cases on `days`: a vector where the days share a
+# delay, and a column for each day where they do not.
+function _chances(delay, days, max_delay)
+    _check_days(days)
+    _check_same_days(delay, days)
+    return _masses(delay, max_delay)
 end
 
 _lags(delay, ::Nothing) = delay_lags(delay)

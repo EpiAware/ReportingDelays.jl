@@ -1,20 +1,20 @@
 @doc raw"""
-Use one delay for events before a date and another from that date on, such as when testing got faster.
+Use one delay for cases before a date and another from that date on, such as when testing got faster.
 
-The change goes by the date of the event, not of the report.
-An event the day before the change keeps the old delay, even if it is reported after the change.
-For a change in how likely reports are on given dates, whenever the event was, use [`report_date_effect`](@ref).
+The change goes by the date of the case, not of the report.
+A case the day before the change keeps the old delay, even if it is reported after the change.
+For a change in how likely reports are on given dates, whenever the case was, use [`report_date_effect`](@ref).
 
 For expected reports alone this is ComposableRecurrences' `TimeVarying` with change points; here the change is given by its date, and effects can be added to the result.
 
 # Arguments
 - `before`: the delay before the first change, as [`report_date_effect`](@ref) takes it, or the result of an effect for the same `days`.
-- `changes`: one or more `date => delay` pairs in date order, each delay used for events from its date until the next.
+- `changes`: one or more `date => delay` pairs in date order, each delay used for cases from its date until the next.
 
 # Keyword Arguments
-- `days`: the dates of the events, every day in order.
-- `max_delay`: the longest delay in days, as for [`report_date_effect`](@ref), used for every delay given as a distribution.
-  By default each has its own.
+- `days`: the dates of the cases, every day in order.
+- `max_delay`: the longest delay in days, as for [`report_date_effect`](@ref), used for every delay.
+  By default each delay has its own.
 
 # Returns
 A [`ReportingDelays.DelayByDay`](@ref), as long as the longest of the delays.
@@ -41,33 +41,27 @@ julia> delay.chances
 """
 function changed_on(
         before, change::Pair{Date}, changes::Pair{Date}...;
-        days, max_delay = nothing
+        days = _days(before), max_delay = nothing
     )
-    _check_days(days)
-    all_changes = (change, changes...)
-    dates = map(first, all_changes)
+    dates = map(first, (change, changes...))
     issorted(dates; lt = <=) || throw(
         ArgumentError(
             "give the changes in date order, each date once; got " *
                 join(dates, ", ")
         )
     )
-    ps = map((before, map(last, all_changes)...)) do delay
-        _day_masses(delay, max_delay, days)
-    end
+    delays = (before, map(last, (change, changes...))...)
+    ps = map(delay -> _chances(delay, days, max_delay), delays)
     rows = maximum(p -> size(p, 1), ps)
-    # The days each delay is for: from its own date until the next.
-    starts = (first(days), dates...)
-    stops = (map(date -> date - Day(1), dates)..., last(days))
-    blocks = map(ps, starts, stops) do p, start, stop
-        columns = findall(day -> start <= day <= stop, days)
+    # Each delay is for the days from its own date until the next one.
+    ends = (dates..., last(days) + Day(1))
+    blocks = map(ps, (first(days), dates...), ends) do p, from, to
+        columns = findall(day -> from <= day < to, days)
         [_chance(p, d, t) for d in 1:rows, t in columns]
     end
-    chances = hcat(blocks...)
-    return DelayByDay(changed_on, (before, all_changes...), days, chances)
+    return _delay_by_day(days, hcat(blocks...))
 end
-
-function changed_on(before, changes...; days, max_delay = nothing)
+function changed_on(before, changes...; days = nothing, max_delay = nothing)
     throw(
         ArgumentError(
             "give each change as `date => delay`, such as " *
@@ -75,3 +69,9 @@ function changed_on(before, changes...; days, max_delay = nothing)
         )
     )
 end
+
+# The chance of a report in row `d` for a case on day `t`, zero past the end of
+# a delay shorter than the others.
+_chance(p, d, t) = d <= size(p, 1) ? _at(p, d, t) : zero(eltype(p))
+_at(p::AbstractVector, d, t) = p[d]
+_at(p::AbstractMatrix, d, t) = p[d, t]

@@ -14,10 +14,10 @@ Reporting delays that change with the date, built from Distributions.jl distribu
 
 ## Why ReportingDelays?
 
-- Say that fewer cases are reported at weekends, on a public holiday, that delays changed on a date, or that counts come out once a week, in one line.
-- Start from any delay: a Distributions.jl distribution in days, or the chance of a report on each day.
-- Get the reports to expect on each day from the number of cases, with one function, `expected`.
-- Estimate the delay and the effects together, as gradients work with the main automatic differentiation packages.
+- Case counts are shaped by how cases are reported: they dip at weekends, jump after a holiday, and rise when reporting gets faster.
+- A delay that is the same every day puts these patterns down to the epidemic.
+- Here the delay carries them, each pattern is one line, and patterns can be put together.
+- The result goes into your own model, as gradients work with the main automatic differentiation packages.
 
 ## Installation
 
@@ -44,7 +44,7 @@ Pkg.instantiate()
 
 ## Getting started
 
-Take 100 cases a day, each reported after a delay of about three days, and a surveillance team that reports less at weekends.
+Take 100 cases a day, reported after about three days, by a team that reports less at weekends.
 
 ```julia
 using ReportingDelays, Distributions, Dates
@@ -52,30 +52,32 @@ using ReportingDelays, Distributions, Dates
 days = Date(2026, 1, 5):Day(1):Date(2026, 2, 1)
 weekend = [0, 0, 0, 0, 0, -1, -1]  # Monday first
 delay = weekday_effect(LogNormal(1.0, 0.5), weekend; days)
-
-reports = expected(delay, fill(100, length(days)))
-round.(Int, reports[15:21])  # the third week, Monday to Sunday
 ```
 
-Cases are steady, but reports fall on Saturday and Sunday and catch up on Monday.
 Each effect is added to the logit of the chance that a case not reported yet is reported on that day, so `-1` makes a report less likely and `0` changes nothing.
-The effect puts reports off, and does not lose any.
-[AlgebraOfGraphics](https://aog.makie.org/stable/) plots the reports:
+`expected` gives the reports to expect on each day, here from the third week on, with the first two as history.
 
 ```julia
 using AlgebraOfGraphics, CairoMakie
 
-week = (day = dayabbr.(days[15:21]), reports = reports[15:21])
+reports = expected(delay, fill(100, 14); history = fill(100, 14))
 draw(
-    data(week) * mapping(:day => sorter(week.day), :reports) *
-        visual(BarPlot);
+    data((day = days[15:28], reports = reports)) * mapping(:day, :reports) *
+        visual(ScatterLines);
     axis = (xlabel = "Day of the report", ylabel = "Expected reports")
 )
 ```
 
-`report_date_effect` does the same for single dates, and takes a function of the date or a number for each one.
-`changed_on` switches to another delay from a date, and `weekly_batch` holds reports until the next weekly release.
-The [tutorials](https://reportingdelays.epiaware.org/dev/tutorials/) show each of them.
+Cases are the same every day, but reports halve each weekend and are at their highest on Mondays, when the delayed ones arrive.
+
+Other patterns work the same way, and take the result of one another:
+
+- `report_date_effect` changes reporting on given dates, such as a public holiday.
+- `changed_on` switches to another delay from a date.
+- `weekly_batch` holds reports until the next weekly release.
+- `delay_on` gives the delay of a case on one date, as a Distributions.jl distribution.
+
+The [tutorials](https://reportingdelays.epiaware.org/dev/tutorials/) show these patterns.
 
 ## Related packages
 

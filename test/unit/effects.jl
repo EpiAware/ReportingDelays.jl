@@ -137,7 +137,7 @@ end
         base, weekend; days = days[1:2:9]
     )
     @test_throws "holds no days" weekday_effect(base, weekend; days = Date[])
-    @test_throws "dates of the events" weekday_effect(base, weekend; days = 1:3)
+    @test_throws "dates of the cases" weekday_effect(base, weekend; days = 1:3)
     @test_throws "give an effect for each" report_date_effect(
         base, zeros(3); days
     )
@@ -149,19 +149,6 @@ end
     )
 end
 
-@testitem "A delay by day prints the call that built it" setup = [Effects] begin
-    delay = weekday_effect(LogNormal(1.0, 0.5), [0, 0, 0, 0, 0, -1, -1]; days)
-    call = "weekday_effect(LogNormal(1.0, 0.5), [0, 0, 0, 0, 0, -1, -1]; " *
-        "days = 2026-01-05:Day(1):2026-02-15)"
-    @test sprint(show, delay) == call
-    longer = report_date_effect(delay, _ -> 0.0)
-    @test startswith(sprint(show, longer), "report_date_effect(weekday_effect(")
-    @test occursin("<function>", sprint(show, longer))
-    many = report_date_effect(base, zeros(length(days) + 5); days)
-    @test occursin("<47 numbers>", sprint(show, many))
-    @test !occursin('\n', sprint(show, many))
-end
-
 @testitem "A delay by day from a matrix of chances" setup = [Effects] begin
     using ReportingDelays: DelayByDay
     built = weekday_effect(base, weekend; days)
@@ -170,12 +157,12 @@ end
     @test expected(own, cases) == expected(built, cases)
     @test weekday_effect(own, zeros(7)).chances ≈ built.chances
     @test sprint(show, own) ==
-        "DelayByDay(2026-01-05:Day(1):2026-02-15, <6×42 chances>)"
+        "DelayByDay: 0 to 5 days, for cases from 2026-01-05 to 2026-02-15"
     @test_throws "a column for each day" DelayByDay(days, ones(2, 3))
     @test_throws "at most 1" DelayByDay(days, ones(2, length(days)))
     never = DelayByDay(days, zeros(2, length(days)))
     @test expected(never, cases) == zeros(length(days))
-    @test_throws "no event on day 1" weekday_effect(never, weekend)
+    @test_throws "no case on day 1" weekday_effect(never, weekend)
 end
 
 @testitem "A truncated delay fits any max_delay" setup = [Effects] begin
@@ -189,4 +176,36 @@ end
     )
     @test size(delay.chances, 1) == 21
     @test all(≈(1), sum(delay.chances; dims = 1))
+end
+
+@testitem "report_dates are the dates an effect is needed for" setup = [Effects] begin
+    using ReportingDelays: report_dates
+    dates = report_dates(base; days)
+    @test dates == first(days):Day(1):(last(days) + Day(5))
+    from_table = report_date_effect(base, cos.(1:length(dates)); days)
+    @test report_dates(from_table) == dates
+    @test report_dates(LogNormal(1.0, 0.5); days, max_delay = 20) ==
+        first(days):Day(1):(last(days) + Day(20))
+end
+
+@testitem "delay_on is the delay of one day" setup = [Effects] begin
+    delay = weekday_effect(base, weekend; days)
+    day = Date(2026, 1, 9)
+    one = @inferred delay_on(delay, day)
+    effect(date) = weekend[dayofweek(date)]
+    @test pdf.(one, 0:5) ≈ by_hand(base, effect, day)
+    # Where some cases are never reported it is the delay of those that are.
+    part = weekday_effect(0.6 .* base, weekend; days)
+    @test pdf.(delay_on(part, day), 0:5) ≈ pdf.(one, 0:5)
+    @test_throws "for cases from 2026-01-05" delay_on(delay, Date(2025, 1, 1))
+    never = ReportingDelays.DelayByDay(days, zeros(2, length(days)))
+    @test_throws "is reported" delay_on(never, day)
+end
+
+@testitem "A delay by day keeps its days and length" setup = [Effects] begin
+    @test_throws "give the dates of the cases" weekday_effect(base, weekend)
+    delay = weekday_effect(base, weekend; days)
+    @test_throws "already has its longest" weekday_effect(
+        delay, weekend; max_delay = 10
+    )
 end

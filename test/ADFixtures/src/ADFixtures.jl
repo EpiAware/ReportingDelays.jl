@@ -12,10 +12,10 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using Dates: Date, Day, Thursday
-using Distributions: LogNormal
+using Distributions: LogNormal, logpdf
 using ModifiedDistributions: thin
-using ReportingDelays: changed_on, expected, report_date_effect, weekday_effect,
-    weekly_batch
+using ReportingDelays: changed_on, delay_on, expected, report_date_effect,
+    weekday_effect, weekly_batch
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
@@ -61,14 +61,36 @@ function _by_date(θ, cases)
     return _score(expected(delay, exp.(cases)))
 end
 
-# A change from one fitted delay to a shorter one, then a weekend effect.
+# A change from one fitted delay to another, then a weekend effect.
 function _changed(θ, cases)
     delay = changed_on(
-        LogNormal(θ[1], exp(θ[2])), HOLIDAY => _chances(θ[3:4]);
+        LogNormal(θ[1], exp(θ[2])), HOLIDAY => LogNormal(θ[3], exp(θ[4]));
         days = DAYS, max_delay = 25
     )
     weekly = weekday_effect(delay, _week(θ[5], θ[6]))
     return _score(expected(weekly, exp.(cases)))
+end
+
+# Two groups with cases before the first day, every case estimated.
+function _history(θ)
+    delay = weekday_effect(
+        LogNormal(θ[1], exp(θ[2])), _week(θ[3], θ[4]);
+        days = DAYS, max_delay = 25
+    )
+    cases = reshape(exp.(θ[5:end]), 2, :)
+    return _score(expected(delay, cases[:, 6:end]; history = cases[:, 1:5]))
+end
+
+# The delays in a line list, each on the day of its case.
+function _one_by_one(θ, delays)
+    delay = weekday_effect(
+        LogNormal(θ[1], exp(θ[2])), _week(θ[3], θ[4]);
+        days = DAYS, max_delay = 25
+    )
+    return sum(
+        t -> logpdf(delay_on(delay, DAYS[t]), Int(delays[t])),
+        eachindex(delays)
+    )
 end
 
 # A weekend effect on when reports are made, then a weekly release.
@@ -118,11 +140,19 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             ("effect for each date", _by_date, by_date, (Constant(cases),)),
             (
                 "change on a date and weekend effect", _changed,
-                [1.0, -0.7, 0.2, 0.5, -1.0, -0.5], (Constant(cases),),
+                [1.0, -0.7, 0.4, -0.7, -1.0, -0.5], (Constant(cases),),
             ),
             (
                 "weekend effect and weekly release", _batched,
                 [1.0, -0.7, -1.0, -0.5], (Constant(cases),),
+            ),
+            (
+                "two groups with history", _history,
+                [1.0; -0.7; -1.0; -0.5; repeat(cases; inner = 2)], (),
+            ),
+            (
+                "line list by day", _one_by_one, [1.0, -0.7, -1.0, -0.5],
+                (Constant([2.0, 3.0, 1.0, 5.0, 4.0, 2.0, 3.0]),),
             ),
             ("every parameter at once", _everything, everything, ()),
         )
