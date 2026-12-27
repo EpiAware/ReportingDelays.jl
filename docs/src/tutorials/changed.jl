@@ -25,11 +25,11 @@ delay = changed_on(slow, change => fast; days)
 # ## What the reports look like
 #
 # Take a steady 100 cases a day.
-# The first two weeks are given as `history`, so that their reports are counted.
+# Reports start from the third week, so that those of earlier cases are counted.
 
-before, shown = fill(100, 14), fill(100, length(days) - 14)
+cases = fill(100, length(days))
 steady = (
-    day = days[15:end], reports = expected(delay, shown; history = before),
+    day = days[15:end], reports = Convolution(delay)(cases; start = 15),
 )
 draw(
     data(steady) * mapping(:day, :reports) *
@@ -55,11 +55,11 @@ both = weekday_effect(delay, weekend)
 compared = vcat(
     DataFrame(
         day = days[15:end], effect = "None",
-        reports = expected(delay, shown; history = before)
+        reports = Convolution(delay)(cases; start = 15)
     ),
     DataFrame(
         day = days[15:end], effect = "Weekend",
-        reports = expected(both, shown; history = before)
+        reports = Convolution(both)(cases; start = 15)
     )
 )
 draw(

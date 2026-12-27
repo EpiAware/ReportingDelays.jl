@@ -37,7 +37,7 @@ julia> delay.chances
 
 # See also
 - [`weekday_effect`](@ref), [`report_date_effect`](@ref): effects to add to the result.
-- [`expected`](@ref): the reports expected on each day.
+- `Convolution(delay)(cases)`: the reports to expect on each day.
 """
 function changed_on(
         before, change::Pair{Date}, changes::Pair{Date}...;

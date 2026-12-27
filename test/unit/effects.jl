@@ -57,15 +57,18 @@ end
         s <= length(some_days) && (reports[s] += 1)
     end
     delay = weekday_effect(base, weekend; days = some_days)
-    want = expected(delay, fill(n, length(some_days)))
+    want = Convolution(delay)(fill(n, length(some_days)))
     @test all(abs.(reports .- want) .<= 5 .* sqrt.(want))
 end
 
 @testitem "No effect leaves a delay as it was" setup = [Effects] begin
+    using ComposableRecurrences: delay_lags
     for delay in (base, LogNormal(1.0, 0.5), Poisson(3.0))
         none = weekday_effect(delay, zeros(7); days)
         cases = 50.0 .+ (1:length(days))
-        @test expected(none, cases) ≈ expected(delay, cases)
+        plain = delay isa Vector ? Convolution(delay) :
+            Convolution(delay; lags = delay_lags(delay))
+        @test Convolution(none)(cases) ≈ plain(cases)
     end
 end
 
@@ -130,8 +133,8 @@ end
     )
     @test_throws "from 0" weekday_effect(ln, weekend; days, max_delay = -1)
     @test_throws "at most 1" weekday_effect([0.9, 0.3], weekend; days)
-    @test_throws "leave out `max_delay = 9`" expected(
-        base, ones(3); max_delay = 9
+    @test_throws "leave out `max_delay = 9`" weekday_effect(
+        base, weekend; days, max_delay = 9
     )
     @test_throws "none left out" weekday_effect(
         base, weekend; days = days[1:2:9]
@@ -154,14 +157,14 @@ end
     built = weekday_effect(base, weekend; days)
     own = DelayByDay(days, built.chances)
     cases = 50.0 .+ (1:length(days))
-    @test expected(own, cases) == expected(built, cases)
+    @test Convolution(own)(cases) == Convolution(built)(cases)
     @test weekday_effect(own, zeros(7)).chances ≈ built.chances
     @test sprint(show, own) ==
         "DelayByDay: 0 to 5 days, for cases from 2026-01-05 to 2026-02-15"
     @test_throws "a column for each day" DelayByDay(days, ones(2, 3))
     @test_throws "at most 1" DelayByDay(days, ones(2, length(days)))
     never = DelayByDay(days, zeros(2, length(days)))
-    @test expected(never, cases) == zeros(length(days))
+    @test Convolution(never)(cases) == zeros(length(days))
     @test_throws "no case on day 1" weekday_effect(never, weekend)
 end
 

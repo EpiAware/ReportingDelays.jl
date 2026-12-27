@@ -14,7 +14,7 @@ import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using Dates: Date, Day, Thursday
 using Distributions: LogNormal, logpdf
 using ModifiedDistributions: thin
-using ReportingDelays: changed_on, delay_on, expected, report_date_effect,
+using ReportingDelays: Convolution, changed_on, delay_on, report_date_effect,
     weekday_effect, weekly_batch
 
 export scenarios, backends, broken_scenario_names,
@@ -45,20 +45,20 @@ function _weekend(θ, cases)
     delay = weekday_effect(
         LogNormal(1.0, 0.5), _week(θ[1], θ[2]); days = DAYS, max_delay = 20
     )
-    return _score(expected(delay, exp.(cases)))
+    return _score(Convolution(delay)(exp.(cases)))
 end
 
 # The chance of a report on each day of the delay, with no report on day 0.
 function _vector(θ, cases)
     p = [zero(eltype(θ)); _chances(θ[1:3])]
     delay = weekday_effect(p, _week(θ[4], θ[5]); days = DAYS)
-    return _score(expected(delay, exp.(cases)))
+    return _score(Convolution(delay)(exp.(cases)))
 end
 
 # An effect for each date a report can fall on.
 function _by_date(θ, cases)
     delay = report_date_effect([0.1, 0.4, 0.3, 0.2], θ; days = DAYS)
-    return _score(expected(delay, exp.(cases)))
+    return _score(Convolution(delay)(exp.(cases)))
 end
 
 # A change from one fitted delay to another, then a weekend effect.
@@ -68,17 +68,17 @@ function _changed(θ, cases)
         days = DAYS, max_delay = 25
     )
     weekly = weekday_effect(delay, _week(θ[5], θ[6]))
-    return _score(expected(weekly, exp.(cases)))
+    return _score(Convolution(weekly)(exp.(cases)))
 end
 
-# Two groups with cases before the first day, every case estimated.
+# Two groups, with the first days there for the reports of earlier cases.
 function _history(θ)
     delay = weekday_effect(
         LogNormal(θ[1], exp(θ[2])), _week(θ[3], θ[4]);
         days = DAYS, max_delay = 25
     )
     cases = reshape(exp.(θ[5:end]), 2, :)
-    return _score(expected(delay, cases[:, 6:end]; history = cases[:, 1:5]))
+    return _score(Convolution(delay)(cases; start = 6))
 end
 
 # The delays in a line list, each on the day of its case.
@@ -100,7 +100,7 @@ function _batched(θ, cases)
         days = DAYS, max_delay = 25
     )
     delay = weekly_batch(weekly; released = Thursday)
-    return _score(expected(delay, exp.(cases)))
+    return _score(Convolution(delay)(exp.(cases)))
 end
 
 # Everything a model can estimate: the delay, the share reported, the weekend
@@ -113,7 +113,7 @@ function _everything(θ)
     delay = report_date_effect(
         weekly, date -> date == HOLIDAY ? θ[6] : zero(θ[6])
     )
-    return _score(expected(delay, exp.(θ[7:end])))
+    return _score(Convolution(delay)(exp.(θ[7:end])))
 end
 
 @doc raw"""
@@ -147,7 +147,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
                 [1.0, -0.7, -1.0, -0.5], (Constant(cases),),
             ),
             (
-                "two groups with history", _history,
+                "two groups from a later day", _history,
                 [1.0; -0.7; -1.0; -0.5; repeat(cases; inner = 2)], (),
             ),
             (

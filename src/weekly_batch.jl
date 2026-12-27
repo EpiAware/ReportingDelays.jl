@@ -28,7 +28,7 @@ Patterns stack in the order things happen, so add effects on when reports are ma
 A [`ReportingDelays.DelayByDay`](@ref), with a chance of zero on every date without a release.
 
 With a day of the week, releases go on after the last of `days`, so every report is published in the end.
-[`expected`](@ref) stops at the last day, so it leaves out reports published later.
+`Convolution(delay)(cases)` stops at the last day, so it leaves out reports published later.
 With a list of dates, a report made after the last of them is never published, and the chances for that case sum to less than one.
 List later releases too if you need them.
 
@@ -78,16 +78,15 @@ julia> cases = fill(100, 14);
 julia> ends = findall(dayofweek.(days) .== Thursday);
 
 julia> totals = ComposableRecurrences.window_sums(
-           expected([0.5, 0.3, 0.2], cases), ends);
+           Convolution([0.5, 0.3, 0.2])(cases), ends);
 
-julia> totals ≈ expected(
-           weekly_batch([0.5, 0.3, 0.2]; released = Thursday, days), cases)[ends]
+julia> totals ≈ Convolution(weekly_batch([0.5, 0.3, 0.2]; released = Thursday, days))(cases)[ends]
 true
 ```
 
 # See also
 - [`weekday_effect`](@ref): fewer reports on some days, and not none.
-- [`expected`](@ref): the reports expected on each day.
+- `Convolution(delay)(cases)`: the reports to expect on each day.
 """
 function weekly_batch(
         delay; released, days = _days(delay), max_delay = nothing

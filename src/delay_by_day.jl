@@ -2,10 +2,10 @@
 A reporting delay that depends on the day of the case.
 
 Column ``t`` of `chances` is the delay of cases on `days[t]`, with the chance of a report ``d`` days later in row ``d + 1``.
-It is the matrix `ModifiedDistributions.apply_hazard_effects` returns, and `Convolution(delay)` hands the same matrix to ComposableRecurrences as `TimeVarying(delay.chances, Primary())`.
+It is the matrix `ModifiedDistributions.apply_hazard_effects` returns.
 
 [`report_date_effect`](@ref), [`weekday_effect`](@ref), [`changed_on`](@ref) and [`weekly_batch`](@ref) build one, and take one to add another pattern.
-Use it with [`expected`](@ref), or [`delay_on`](@ref) for the delay of one day.
+`Convolution(delay)(cases)` gives the reports to expect on each day, and [`delay_on`](@ref) the delay of one day.
 Build one yourself for a pattern this package does not have.
 
 # Arguments
@@ -64,12 +64,56 @@ function Base.show(io::IO, d::DelayByDay)
 end
 
 @doc raw"""
-The ComposableRecurrences operator that spreads the cases on each day over the days they are reported on.
-[`expected`](@ref) runs it; use it for the operator's other inputs, such as a `gain`.
+The operator that turns cases on each day into the reports to expect on each day,
+
+```math
+\operatorname{E}[y_t] = \sum_{d = 0}^{D} p_{t - d, d}\, x_{t - d},
+```
+
+with ``x_t`` the cases on day ``t``, ``p_{t,d}`` the chance that a case on day ``t`` is reported ``d`` days later and ``D`` the longest delay.
+
+It is ComposableRecurrences' own `Convolution`, with a `kernel` of `TimeVarying(delay.chances, Primary())`, so the result is called with `cases` and takes all of its keywords.
+
+- `cases` starts on the first of the delay's days and has a value for each of them.
+  To give only the first days, say so with `stop`.
+  For several groups, give a matrix with a row for each group.
+- The reports cover the same days, and those after the last day are left out.
+- Cases before the first day also lead to reports, so the first ``D`` days are too low without them.
+  Build the delay with `days` that start earlier, give the cases from then on, and leave the first days out of the result with `start`, as below.
+- Multiply `cases` by a share that goes with the day of the case, such as the share of infections with symptoms.
+  Use `gain` for one that goes with the day of the report.
+
+A delay that does not change needs no days: `Convolution(p)(cases)` for a vector of chances, or `Convolution(LogNormal(1.0, 0.5); lags = 15)(cases)` for a distribution cut after 14 days.
+That form also takes the earlier cases as `history`.
+
+# Arguments
+- `delay`: a delay by day, such as from [`weekday_effect`](@ref).
+
+# Examples
+
+With 100 cases a day, and the first two days there to give the reports of earlier cases.
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> days = Date(2026, 1, 1):Day(1):Date(2026, 1, 6);  # from a Thursday
+
+julia> delay = weekday_effect([0.5, 0.3, 0.2], [0, 0, 0, 0, 0, -1, -1]; days);
+
+julia> round.(Convolution(delay)(fill(100, 6); start = 3))
+4-element Vector{Float64}:
+  65.0
+  85.0
+ 141.0
+ 109.0
+```
+
+# See also
+- [`delay_on`](@ref): the delay of the cases on one day.
 """
-Convolution(d::DelayByDay) = _operator(d.chances)
-_operator(p::AbstractVector) = Convolution(p)
-_operator(p::AbstractMatrix) = Convolution(TimeVarying(p, Primary()))
+function Convolution(delay::DelayByDay)
+    return Convolution(TimeVarying(delay.chances, Primary()))
+end
 
 @doc raw"""
 The delay of cases on one date, as a distribution over 0, 1, 2, ... days.
@@ -123,7 +167,7 @@ julia> round.(pdf.(reported, 0:2); digits = 3)
 ```
 
 # See also
-- [`expected`](@ref): the reports from the cases on every day.
+- `Convolution(delay)(cases)`: the reports from the cases on every day.
 """
 function delay_on(delay::DelayByDay, date::Date)
     t = (date - first(delay.days)).value + 1

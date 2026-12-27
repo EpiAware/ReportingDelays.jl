@@ -12,13 +12,13 @@ days = Date(2026, 1, 5):Day(1):Date(2026, 2, 1)
 delay = weekday_effect(LogNormal(1.0, 0.5), [0, 0, 0, 0, 0, -1, -1]; days)
 ```
 
-`expected` gives the reports to expect on each day, here from 100 cases a day.
-The first two weeks are given as `history`, so that their reports are counted.
+`Convolution(delay)` turns cases into the reports to expect on each day, here from 100 cases a day.
+Reports start from the third week, so that those of earlier cases are counted.
 
 ```@example first
 using AlgebraOfGraphics, CairoMakie
 
-reports = expected(delay, fill(100, 14); history = fill(100, 14))
+reports = Convolution(delay)(fill(100, 28); start = 15)
 draw(
     data((day = days[15:28], reports = reports)) * mapping(:day, :reports) *
         visual(ScatterLines, linewidth = 2);

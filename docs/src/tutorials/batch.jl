@@ -42,8 +42,8 @@ draw(
 # Take cases that grow by 3% a day.
 
 cases = [100 * exp(0.03 * t) for t in 1:length(days)]
-daily = DataFrame(day = days, reports = expected(made, cases))
-weekly = DataFrame(day = days, reports = expected(published, cases))
+daily = DataFrame(day = days, reports = Convolution(made)(cases))
+weekly = DataFrame(day = days, reports = Convolution(published)(cases))
 draw(
     data(@subset(weekly, :reports .> 0)) * mapping(:day, :reports) *
         visual(BarPlot, color = :grey70) +
@@ -66,11 +66,11 @@ skipped = weekly_batch(made; released = releases)
 
 both = vcat(
     DataFrame(
-        day = days, reports = expected(published, cases),
+        day = days, reports = Convolution(published)(cases),
         name = "Every Thursday"
     ),
     DataFrame(
-        day = days, reports = expected(skipped, cases),
+        day = days, reports = Convolution(skipped)(cases),
         name = "One week skipped"
     )
 )

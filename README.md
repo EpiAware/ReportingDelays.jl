@@ -55,12 +55,13 @@ delay = weekday_effect(LogNormal(1.0, 0.5), weekend; days)
 ```
 
 Each effect is added to the logit of the chance that a case not reported yet is reported on that day, so `-1` makes a report less likely and `0` changes nothing.
-`expected` gives the reports to expect on each day, here from the third week on, with the first two as history.
+`Convolution(delay)` turns cases into the reports to expect on each day.
+Here they start from the third week, so that the reports of earlier cases are counted.
 
 ```julia
 using AlgebraOfGraphics, CairoMakie
 
-reports = expected(delay, fill(100, 14); history = fill(100, 14))
+reports = Convolution(delay)(fill(100, 28); start = 15)
 draw(
     data((day = days[15:28], reports = reports)) * mapping(:day, :reports) *
         visual(ScatterLines);
@@ -82,7 +83,7 @@ The [tutorials](https://reportingdelays.epiaware.org/dev/tutorials/) show these 
 ## Related packages
 
 - [ModifiedDistributions.jl](https://modifieddistributions.epiaware.org/dev/) applies the effects to the hazard of the delay.
-- [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/dev/) turns a delay into daily chances and sums the reports.
+- [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/dev/) turns a delay into daily chances, and its `Convolution` turns cases into reports.
 - [CensoredDistributions.jl](https://censoreddistributions.epiaware.org/stable/) allows for events and reports known only to the day.
 - [epinowcast](https://package.epinowcast.org/) is the R package whose model of report date effects this follows, for nowcasting.
 - [primarycensored](https://primarycensored.epinowcast.org/) and [epidist](https://epidist.epinowcast.org/) are the R packages behind the daily chances and the estimation of delays.

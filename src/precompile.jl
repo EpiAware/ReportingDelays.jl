@@ -7,9 +7,9 @@
     cases = fill(100.0, length(days))
     @compile_workload begin
         delay = weekday_effect(p, week; days)
-        expected(delay, cases)
-        expected(report_date_effect(delay, _ -> 0.0), cases)
-        expected(p, cases)
+        Convolution(delay)(cases)
+        Convolution(report_date_effect(delay, _ -> 0.0))(cases)
+        Convolution(p)(cases)
         sprint(show, delay)
     end
 end

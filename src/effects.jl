@@ -55,7 +55,7 @@ julia> delay.chances
 
 # See also
 - [`weekday_effect`](@ref): the same effect every week.
-- [`expected`](@ref): the reports expected on each day.
+- `Convolution(delay)(cases)`: the reports to expect on each day.
 """
 function report_date_effect(
         delay, effects; days = _days(delay), max_delay = nothing
@@ -101,7 +101,7 @@ julia> round.(delay.chances; digits = 2)
 
 # See also
 - [`report_date_effect`](@ref): an effect for each date.
-- [`expected`](@ref): the reports expected on each day.
+- `Convolution(delay)(cases)`: the reports to expect on each day.
 """
 function weekday_effect(
         delay, effects::AbstractVector{<:Real};
@@ -180,7 +180,7 @@ function _hazard_effects(p::AbstractVector, effects::AbstractMatrix)
     held > 0 || throw(
         ArgumentError(
             "no case with this delay is reported, so an effect has nothing " *
-                "to change; use `expected` on the delay as it is"
+                "to change; use the delay as it is"
         )
     )
     return held .* apply_hazard_effects(p ./ held, effects)

@@ -20,7 +20,7 @@ end
             date <= last(days) &&
                 (want[(date - first(days)).value + 1] += base[d] * cases[t])
         end
-        @test expected(delay, cases) ≈ want
+        @test Convolution(delay)(cases) ≈ want
     end
 end
 
@@ -38,7 +38,7 @@ end
     delay = weekly_batch(
         LogNormal(1.0, 0.5); released = Thursday, days, max_delay = 30
     )
-    want = expected(delay, fill(n, length(days)))
+    want = Convolution(delay)(fill(n, length(days)))
     @test all(abs.(published .- want) .<= 5 .* sqrt.(want))
 end
 
@@ -46,8 +46,8 @@ end
     using ComposableRecurrences: window_sums
     weekly = weekday_effect(base, [0, 0, 0, 0, 0, -1, -1]; days)
     ends = findall(dayofweek.(days) .== Thursday)
-    published = expected(weekly_batch(weekly; released = Thursday), cases)
-    @test published[ends] ≈ window_sums(expected(weekly, cases), ends)
+    published = Convolution(weekly_batch(weekly; released = Thursday))(cases)
+    @test published[ends] ≈ window_sums(Convolution(weekly)(cases), ends)
     @test sum(published) ≈ sum(published[ends])
 end
 

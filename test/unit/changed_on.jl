@@ -16,7 +16,7 @@ end
             t + d - 1 <= length(days) && (want[t + d - 1] += p[d] * cases[t])
         end
     end
-    @test expected(delay, cases) ≈ want
+    @test Convolution(delay)(cases) ≈ want
 end
 
 @testitem "A change matches simulated people" setup = [Changes] begin
@@ -34,7 +34,7 @@ end
         LogNormal(1.2, 0.5), change => LogNormal(0.4, 0.5);
         days, max_delay = 40
     )
-    want = expected(delay, fill(n, length(days)))
+    want = Convolution(delay)(fill(n, length(days)))
     @test all(abs.(reports .- want) .<= 5 .* sqrt.(want) .+ 1)
 end
 
@@ -47,7 +47,7 @@ end
         findfirst(days .== later) => slow,
     ]
     direct = Convolution(TimeVarying(points, Primary()))(cases)
-    @test expected(delay, cases) ≈ direct
+    @test Convolution(delay)(cases) ≈ direct
 end
 
 @testitem "Changes stack with effects in either order" setup = [Changes] begin
@@ -66,8 +66,8 @@ end
 @testitem "Changes outside the days" setup = [Changes] begin
     early = changed_on(slow, Date(2025, 12, 1) => fast; days)
     late = changed_on(slow, Date(2026, 6, 1) => fast; days)
-    @test expected(early, cases) ≈ expected(fast, cases)
-    @test expected(late, cases) ≈ expected(slow, cases)
+    @test Convolution(early)(cases) ≈ Convolution(fast)(cases)
+    @test Convolution(late)(cases) ≈ Convolution(slow)(cases)
 end
 
 @testitem "changed_on errors and types" setup = [Changes] begin

@@ -56,13 +56,19 @@ draw(
 # later.
 
 # ## The reports to expect
+#
+# `Convolution` turns the cases into the reports to expect on each day.
+# The plain delay needs to know how many days to run for, here 0 to 14.
 
 lines = vcat(
     DataFrame(
-        day = days, reports = expected(weekly, cases),
+        day = days, reports = Convolution(weekly)(cases),
         delay = "With a weekend effect"
     ),
-    DataFrame(day = days, reports = expected(delay, cases), delay = "Without")
+    DataFrame(
+        day = days, reports = Convolution(delay; lags = 15)(cases),
+        delay = "Without"
+    )
 )
 draw(
     data(lines) * mapping(:day, :reports; color = :delay => "Delay") *
@@ -87,10 +93,10 @@ closed = report_date_effect(weekly, holiday)
 fortnight = Date(2026, 1, 19):Day(1):Date(2026, 2, 1)
 compared = vcat(
     DataFrame(
-        day = days, reports = expected(weekly, cases), monday = "Open"
+        day = days, reports = Convolution(weekly)(cases), monday = "Open"
     ),
     DataFrame(
-        day = days, reports = expected(closed, cases), monday = "Closed"
+        day = days, reports = Convolution(closed)(cases), monday = "Closed"
     )
 )
 draw(
