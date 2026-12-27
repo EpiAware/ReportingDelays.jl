@@ -9,9 +9,12 @@ With ``h_d`` the hazard ``d`` days after the case and ``\beta_s`` the effect of 
 ```
 
 A negative effect puts reports off to later days, a positive one brings them forward, and zero changes nothing.
-An effect of `-Inf` stops reports on that date.
-The same number of cases is reported in the end, as those still to be reported on the last day of the delay are reported then.
-Cases that are never reported stay that way.
+The same number of cases is reported in the end, and cases that are never reported stay that way.
+
+An effect of `-Inf` closes a date.
+A closed date has no reports, and what it held is put off to the next day that the delay covers.
+On the last day the delay covers there is nowhere to put reports off to, so they are made then, closed or not.
+A longer `max_delay`, or zeros at the end of a delay given as a vector, gives them somewhere to go.
 This is the model of [epinowcast](https://package.epinowcast.org/), worked out by `ModifiedDistributions.apply_hazard_effects`.
 
 A case and its report are taken to be known to the day, with the case equally likely at any time in its day.
@@ -20,7 +23,7 @@ A report on the day of the case has a delay of 0.
 # Arguments
 - `delay`: the delay before the effects: a distribution in days, a vector of the chance of a report on each day from day 0, or the result of another effect.
   A vector sums to less than one when some cases are never reported.
-- `effects`: a function that takes a date and returns its effect, or a vector with an effect for each date, from the first of `days` to the longest delay after the last one, which [`report_dates`](@ref) gives.
+- `effects`: a function that takes a date and returns its effect, which can add several up, or a vector with an effect for each date, from the first of `days` to the longest delay after the last one, which [`report_dates`](@ref) gives.
 
 # Keyword Arguments
 - `days`: the dates of the cases, every day in order.
@@ -51,6 +54,47 @@ julia> delay.chances
  0.5  0.5  0.0  0.5
  0.3  0.0  0.6  0.3
  0.2  0.5  0.4  0.2
+```
+
+The first column is a case on 23 December, whose last day is the closed 25 December, so a fifth is still reported then.
+With a zero at the end there is one more day, and that fifth is put off to it.
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> days = Date(2026, 12, 23):Day(1):Date(2026, 12, 26);
+
+julia> christmas(date) = date == Date(2026, 12, 25) ? -Inf : 0.0;
+
+julia> delay = report_date_effect([0.5, 0.3, 0.2, 0.0], christmas; days);
+
+julia> round.(delay.chances; digits = 6)
+4×4 Matrix{Float64}:
+ 0.5  0.5  0.0  0.5
+ 0.3  0.0  0.6  0.3
+ 0.0  0.5  0.4  0.2
+ 0.2  0.0  0.0  0.0
+```
+
+Effects on the same delay add up, so give them together where you can.
+That is the same as adding one to the result of another, and quicker.
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> days = Date(2026, 12, 23):Day(1):Date(2026, 12, 26);
+
+julia> christmas(date) = date == Date(2026, 12, 25) ? -Inf : 0.0;
+
+julia> weekend = [0, 0, 0, 0, 0, -1, -1];
+
+julia> both = report_date_effect([0.5, 0.3, 0.2],
+           date -> weekend[dayofweek(date)] + christmas(date); days);
+
+julia> weekly = weekday_effect([0.5, 0.3, 0.2], weekend; days);
+
+julia> both.chances ≈ report_date_effect(weekly, christmas).chances
+true
 ```
 
 # See also
@@ -113,8 +157,10 @@ function weekday_effect(
                 "$(length(effects))"
         )
     )
+    # A copy, as for a delay given as a vector.
+    week = copy(effects)
     return report_date_effect(
-        delay, date -> effects[dayofweek(date)]; days, max_delay
+        delay, date -> week[dayofweek(date)]; days, max_delay
     )
 end
 
@@ -152,7 +198,13 @@ function _report_dates(p, days)
     return first(days):Day(1):(last(days) + Day(size(p, 1) - 1))
 end
 
-_by_date(effects::Function, dates) = map(effects, dates)
+_by_date(effects::Function, dates) = _one_type(map(effects, dates))
+# A function can give a fitted number on some dates and a plain one on others.
+_one_type(x::Vector{T}) where {T} = isconcretetype(T) ? x : _promoted(x)
+function _promoted(x)
+    T = mapreduce(typeof, promote_type, x)
+    return convert(Vector{T}, x)
+end
 function _by_date(effects::AbstractVector{<:Real}, dates)
     length(effects) == length(dates) || throw(
         DimensionMismatch(
@@ -161,7 +213,8 @@ function _by_date(effects::AbstractVector{<:Real}, dates)
                 "$(last(dates)); got $(length(effects))"
         )
     )
-    return effects
+    # A copy, as for a delay given as a vector.
+    return copy(effects)
 end
 function _by_date(effects, dates)
     throw(

@@ -18,7 +18,9 @@ function _masses(p::AbstractVector{<:Real}, max_delay)
                 "$(sum(p))"
         )
     )
-    return p
+    # A copy, as strict Enzyme rejects a vector from outside the model next to
+    # what is fitted.
+    return copy(p)
 end
 function _masses(delay::DelayByDay, max_delay)
     max_delay === nothing || throw(
@@ -27,7 +29,8 @@ function _masses(delay::DelayByDay, max_delay)
                 "$(size(delay.chances, 1) - 1) days, so leave out `max_delay`"
         )
     )
-    return delay.chances
+    # A copy, as for a vector.
+    return copy(delay.chances)
 end
 
 # The dates of the cases: a delay by day has its own.

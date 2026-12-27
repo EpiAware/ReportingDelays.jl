@@ -31,8 +31,8 @@ struct DelayByDay{V <: AbstractVector{Date}, M <: AbstractMatrix{<:Real}}
     chances::M
 
     function DelayByDay(
-            days::V, chances::M
-        ) where {V <: AbstractVector{Date}, M <: AbstractMatrix{<:Real}}
+            days::V, chances::AbstractMatrix{<:Real}
+        ) where {V <: AbstractVector{Date}}
         _check_days(days)
         size(chances, 2) == length(days) || throw(
             DimensionMismatch(
@@ -47,7 +47,9 @@ struct DelayByDay{V <: AbstractVector{Date}, M <: AbstractMatrix{<:Real}}
                     "each day, day 0 first, and sums to at most 1"
             )
         )
-        return new{V, M}(days, chances)
+        # A copy, as for a delay given as a vector.
+        held = copy(chances)
+        return new{V, typeof(held)}(days, held)
     end
 
     # For chances worked out here from checked ones.

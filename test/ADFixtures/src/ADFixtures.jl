@@ -125,7 +125,7 @@ function _everything(θ)
         base, _week(θ[4], θ[5]); days = DAYS, max_delay = 25
     )
     delay = report_date_effect(
-        weekly, date -> date == HOLIDAY ? θ[6] : zero(θ[6])
+        weekly, date -> date == HOLIDAY ? θ[6] : 0.0
     )
     return _score(Convolution(delay)(exp.(θ[7:end])))
 end

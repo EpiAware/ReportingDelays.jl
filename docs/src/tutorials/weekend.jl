@@ -82,13 +82,15 @@ draw(
 
 # ## A public holiday
 #
-# `report_date_effect` takes a function of the date, and can start from a delay
-# that already has effects.
-# An effect of `-Inf` means no reports at all.
+# `report_date_effect` takes a function of the date, and an effect of `-Inf`
+# closes a date.
 # Here the office is closed on Monday 26 January, straight after a weekend.
+# Effects add up, so the weekend and the holiday go in together.
 
 holiday(date) = date == Date(2026, 1, 26) ? -Inf : 0.0
-closed = report_date_effect(weekly, holiday)
+closed = report_date_effect(
+    delay, date -> weekend[dayofweek(date)] + holiday(date); days
+)
 
 fortnight = Date(2026, 1, 19):Day(1):Date(2026, 2, 1)
 compared = vcat(

@@ -53,3 +53,88 @@ end
         end
     end
 end
+
+# Strict Enzyme rejects fixed data stored next to what is fitted, so each
+# function is run with its vectors, matrix or whole delay from outside the
+# model.
+@testsnippet FixedData begin
+    using Dates: Date, Day
+    using DifferentiationInterface: Constant, gradient
+    using ForwardDiff: ForwardDiff
+    using ReportingDelays: Convolution, DelayByDay, changed_on,
+        report_date_effect, weekday_effect, weekly_batch
+
+    const DAYS = Date(2026, 1, 5):Day(1):Date(2026, 1, 25)
+    const CHANGE = Date(2026, 1, 14)
+    const FIXED = [0.2, 0.5, 0.3]
+    const WEEK = [0.0, 0.0, 0.0, 0.0, 0.0, -1.0, -1.0]
+    const BY_DATE = [0.1 * cos(t) for t in 1:(length(DAYS) + 2)]
+    const CASES = [50.0 + 3t for t in 1:length(DAYS)]
+    const MATRIX = repeat([0.4, 0.3, 0.2], 1, length(DAYS))
+    const WHOLE = weekday_effect(FIXED, WEEK; days = DAYS)
+
+    score(y) = sum(i -> (1 + i / 10) * log(y[i] + 1), eachindex(y))
+    reports(delay, cases) = score(Convolution(delay)(cases))
+    fitted(θ) = [exp(θ[1]), exp(θ[2]), 1.0] ./ (exp(θ[1]) + exp(θ[2]) + 1)
+    week(θ) = [0θ[1], 0θ[1], 0θ[1], 0θ[1], 0θ[1], θ[1], θ[2]]
+
+    models = (
+        (θ, p, w, x) -> reports(weekday_effect(p, week(θ); days = DAYS), x),
+        (θ, p, w, x) -> reports(weekday_effect(fitted(θ), w; days = DAYS), x),
+        (θ, p, w, x) -> reports(
+            weekday_effect(p, w; days = DAYS), x .* exp(θ[1]) .+ θ[2]
+        ),
+        (θ, p, w, x) -> reports(
+            report_date_effect(fitted(θ), BY_DATE; days = DAYS), x
+        ),
+        (θ, p, w, x) -> reports(
+            report_date_effect(
+                p, date -> date == DAYS[5] ? θ[1] : 0.0; days = DAYS
+            ), x
+        ),
+        (θ, p, w, x) -> reports(
+            changed_on(p, CHANGE => fitted(θ); days = DAYS), x
+        ),
+        (θ, p, w, x) -> reports(
+            weekly_batch(p; released = 4, days = DAYS), x .* exp(θ[1])
+        ),
+        (θ, p, w, x) -> reports(
+            weekday_effect(DelayByDay(DAYS, MATRIX), week(θ)), x
+        ),
+        (θ, p, w, x) -> reports(DelayByDay(DAYS, MATRIX), x .* exp(θ[1])),
+        (θ, p, w, x) -> reports(weekday_effect(WHOLE, week(θ)), x),
+        (θ, p, w, x) -> reports(changed_on(WHOLE, CHANGE => fitted(θ)), x),
+    )
+
+    function check_fixed_data(model::F, backend) where {F}
+        θ = [0.2, 0.4]
+        from_globals(θ) = model(θ, FIXED, WEEK, CASES)
+        want = ForwardDiff.gradient(from_globals, θ)
+        given = map(Constant, (FIXED, WEEK, CASES))
+        @test gradient(from_globals, backend, θ) ≈ want rtol = 1.0e-6
+        @test gradient(model, backend, θ, given...) ≈ want rtol = 1.0e-6
+        return nothing
+    end
+end
+
+@testitem "Fixed data beside fitted, Enzyme forward" tags = [
+    :ad, :enzyme, :enzyme_forward,
+] setup = [FixedData] begin
+    using ADTypes: AutoEnzyme
+    using Enzyme: Enzyme
+    foreach(
+        model -> check_fixed_data(model, AutoEnzyme(mode = Enzyme.Forward)),
+        models
+    )
+end
+
+@testitem "Fixed data beside fitted, Enzyme reverse" tags = [
+    :ad, :enzyme, :enzyme_reverse,
+] setup = [FixedData] begin
+    using ADTypes: AutoEnzyme
+    using Enzyme: Enzyme
+    foreach(
+        model -> check_fixed_data(model, AutoEnzyme(mode = Enzyme.Reverse)),
+        models
+    )
+end

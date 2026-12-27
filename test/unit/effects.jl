@@ -116,7 +116,7 @@ end
     s = findfirst(days .== closed)
     @test delay.chances[1, s] == 0
     @test delay.chances[2, s - 1] == 0
-    # Events two days before are on their last day, so they are still reported.
+    # Cases two days before are on their last day, so they are still reported.
     @test delay.chances[3, s - 2] ≈ 0.2
 end
 
