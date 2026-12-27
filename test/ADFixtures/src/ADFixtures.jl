@@ -11,10 +11,11 @@ using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
 using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
-using Dates: Date, Day
+using Dates: Date, Day, Thursday
 using Distributions: LogNormal
 using ModifiedDistributions: thin
-using ReportingDelays: changed_on, expected, report_date_effect, weekday_effect
+using ReportingDelays: changed_on, expected, report_date_effect, weekday_effect,
+    weekly_batch
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
@@ -70,6 +71,16 @@ function _changed(θ, cases)
     return _score(expected(weekly, exp.(cases)))
 end
 
+# A weekend effect on when reports are made, then a weekly release.
+function _batched(θ, cases)
+    weekly = weekday_effect(
+        LogNormal(θ[1], exp(θ[2])), _week(θ[3], θ[4]);
+        days = DAYS, max_delay = 25
+    )
+    delay = weekly_batch(weekly; released = Thursday)
+    return _score(expected(delay, exp.(cases)))
+end
+
 # Everything a model can estimate: the delay, the share reported, the weekend
 # and holiday effects and the cases on each day.
 function _everything(θ)
@@ -108,6 +119,10 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             (
                 "change on a date and weekend effect", _changed,
                 [1.0, -0.7, 0.2, 0.5, -1.0, -0.5], (Constant(cases),),
+            ),
+            (
+                "weekend effect and weekly release", _batched,
+                [1.0, -0.7, -1.0, -0.5], (Constant(cases),),
             ),
             ("every parameter at once", _everything, everything, ()),
         )

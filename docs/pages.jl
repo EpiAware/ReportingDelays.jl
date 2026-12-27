@@ -33,6 +33,7 @@ pages = [
         "Overview" => "tutorials/index.md",
         "Fewer reports at weekends" => "tutorials/weekend.md",
         "A delay that changed on a date" => "tutorials/changed.md",
+        "Counts published once a week" => "tutorials/batch.md",
     ],
     "Reference" => [
         "Public API" => "lib/public.md",

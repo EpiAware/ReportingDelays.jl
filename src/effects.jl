@@ -128,16 +128,6 @@ function _with_week(p, effects, days)
     return _with_effects(p, [effects[dayofweek(s)] for s in dates], days)
 end
 
-function _check_same_days(delay::DelayByDay, days)
-    days == delay.days || throw(
-        ArgumentError(
-            "this delay is for events from $(first(delay.days)) to " *
-                "$(last(delay.days)), so leave out `days`"
-        )
-    )
-    return nothing
-end
-
 # Every date an event on one of `days` can be reported on.
 function _report_dates(p, days)
     return first(days):Day(1):(last(days) + Day(size(p, 1) - 1))
