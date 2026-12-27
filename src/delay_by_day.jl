@@ -118,8 +118,8 @@ julia> reported = get_dist(delay_on(delay, Date(2026, 1, 9)));
 julia> round.(pdf.(reported, 0:2); digits = 3)
 3-element Vector{Float64}:
  0.5
- 0.177
- 
+ 0.178
+ 0.322
 ```
 
 # See also
