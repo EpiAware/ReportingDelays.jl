@@ -47,8 +47,9 @@ draw(
     axis = (xlabel = "Days from case to report", ylabel = "Chance")
 )
 
-# A case on a Thursday is rarely reported two or three days later, as those days
-# are the weekend, and is often reported on the Monday, four days later.
+# A case on a Thursday is less likely to be reported two or three days later, as
+# those days are the weekend, and is most often reported on the Monday, four days
+# later.
 
 # ## Simulated reports
 #
@@ -77,6 +78,7 @@ function simulate_reports(rng, days, cases, delay, weekend)
     return reports
 end
 reports = simulate_reports(StableRNG(1), days, cases, delay, weekend)
+nothing #hide
 
 # `expected` gives the reports to expect on each day from the cases.
 
