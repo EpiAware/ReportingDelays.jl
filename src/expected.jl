@@ -14,7 +14,7 @@ Reports after the last day are left out.
 This is what ComposableRecurrences' `Convolution` gives for the same delay, whose keywords cover a history of earlier events.
 
 # Arguments
-- `delay`: a delay for each day from [`report_date_effect`](@ref) or [`weekday_effect`](@ref), a distribution in days, or a vector of the chance of a report on each day from day 0.
+- `delay`: a delay for each day from [`report_date_effect`](@ref), [`weekday_effect`](@ref) or [`changed_on`](@ref), a distribution in days, or a vector of the chance of a report on each day from day 0.
 - `cases`: the number of events on each day, one for each of the delay's `days`.
 
 # Keyword Arguments
