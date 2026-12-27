@@ -48,6 +48,17 @@ function _weekend(θ, cases)
     return _score(Convolution(delay)(exp.(cases)))
 end
 
+# The weekend and a holiday alone, on a fixed vector given from outside, whose
+# log chances are zero when a backend prepares.
+function _effects_alone(θ, logits, cases)
+    fixed = _chances(logits)
+    weekly = weekday_effect(fixed, _week(θ[1], θ[2]); days = DAYS)
+    delay = report_date_effect(
+        weekly, date -> date == HOLIDAY ? θ[3] : zero(θ[3])
+    )
+    return _score(Convolution(delay)(exp.(cases)))
+end
+
 # The chance of a report on each day of the delay, with no report on day 0.
 function _vector(θ, cases)
     p = [zero(eltype(θ)); _chances(θ[1:3])]
@@ -133,6 +144,11 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     everything = [1.0; -0.7; 0.4; -1.0; -0.5; -2.0; cases]
     for (name, f, θ, contexts) in (
             ("weekend effect", _weekend, [-1.0, -0.5], (Constant(cases),)),
+            (
+                "effects alone on a fixed delay", _effects_alone,
+                [-1.0, -0.5, -2.0],
+                (Constant([0.2, 0.5, 0.3, -0.4]), Constant(cases)),
+            ),
             (
                 "delay vector and weekend effect", _vector,
                 [0.2, 0.5, -0.3, -1.0, -0.5], (Constant(cases),),
