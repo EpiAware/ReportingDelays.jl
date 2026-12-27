@@ -106,9 +106,7 @@ function report_date_effect(
     )
     p = _chances(delay, days, max_delay)
     by_date = _by_date(effects, _report_dates(p, days))
-    # The report `d - 1` days after day `t` falls on date `t + d - 1`.
-    on_date = [by_date[t + d - 1] for d in axes(p, 1), t in eachindex(days)]
-    return _delay_by_day(days, _hazard_effects(p, on_date))
+    return _delay_by_day(days, apply_date_effects(p, by_date))
 end
 
 @doc raw"""
@@ -223,35 +221,4 @@ function _by_date(effects, dates)
                 "number for each date; got $(repr(effects))"
         )
     )
-end
-
-# The effects on a delay every day shares, and on one for each day.
-# `apply_hazard_effects` reads a delay as reported in full, so the share that is
-# reported is taken out and put back.
-function _hazard_effects(p::AbstractVector, effects::AbstractMatrix)
-    held = sum(p)
-    held > 0 || throw(
-        ArgumentError(
-            "no case with this delay is reported, so an effect has nothing " *
-                "to change; use the delay as it is"
-        )
-    )
-    return held .* apply_hazard_effects(p ./ held, effects)
-end
-function _hazard_effects(p::AbstractMatrix, effects::AbstractMatrix)
-    return mapreduce(hcat, axes(p, 2)) do t
-        column = p[:, t]
-        held = sum(column)
-        # With no mass left the shape of the delay is gone, and a derivative in
-        # the share reported would be wrong.
-        held > 0 || throw(
-            ArgumentError(
-                "no case on day $t is reported, so an effect has nothing " *
-                    "to change; call `weekday_effect` or " *
-                    "`report_date_effect` first, and set the share reported " *
-                    "to zero after it"
-            )
-        )
-        held .* apply_hazard_effects(column ./ held, effects[:, t])
-    end
 end
