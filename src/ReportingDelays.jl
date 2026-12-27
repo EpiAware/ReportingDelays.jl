@@ -23,7 +23,7 @@ import ComposableRecurrences: Convolution
 using ComposableRecurrences: Primary, TimeVarying, delay_lags, delay_masses
 using Dates: Date, Day, dayofweek
 using Distributions: DiscreteNonParametric
-using ModifiedDistributions: apply_hazard_effects
+using ModifiedDistributions: apply_hazard_effects, thin
 using PrecompileTools: @compile_workload, @setup_workload
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES

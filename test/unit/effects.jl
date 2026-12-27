@@ -1,6 +1,6 @@
 @testsnippet Effects begin
     using Dates, Distributions
-    using ModifiedDistributions: thin
+    using ModifiedDistributions: get_dist, thin
 
     days = Date(2026, 1, 5):Day(1):Date(2026, 2, 15)
     weekend = [0.0, 0.0, 0.0, 0.0, 0.0, -1.2, -0.7]
@@ -194,9 +194,13 @@ end
     one = @inferred delay_on(delay, day)
     effect(date) = weekend[dayofweek(date)]
     @test pdf.(one, 0:5) ≈ by_hand(base, effect, day)
-    # Where some cases are never reported it is the delay of those that are.
-    part = weekday_effect(0.6 .* base, weekend; days)
-    @test pdf.(delay_on(part, day), 0:5) ≈ pdf.(one, 0:5)
+    # A share that is never reported stays lost, and the delay of those that are
+    # is one call away.
+    part = delay_on(weekday_effect(0.6 .* base, weekend; days), day)
+    @test typeof(part) == typeof(one)
+    @test pdf.(part, 0:5) ≈ 0.6 .* pdf.(one, 0:5)
+    @test pdf.(get_dist(part), 0:5) ≈ pdf.(one, 0:5)
+    @test logpdf(part, 6) == -Inf
     @test_throws "for cases from 2026-01-05" delay_on(delay, Date(2025, 1, 1))
     never = ReportingDelays.DelayByDay(days, zeros(2, length(days)))
     @test_throws "is reported" delay_on(never, day)

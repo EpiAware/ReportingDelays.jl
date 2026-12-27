@@ -30,7 +30,15 @@ end
     using Dates
     days = Date(2026, 3, 2):Day(1):Date(2026, 3, 8)
     delay = weekday_effect([0.5, 0.5], zeros(7); days)
-    @test_throws "got 3 days of cases" expected(delay, ones(3))
+    @test_throws "give the 4 days of cases before these" expected(
+        delay, ones(3)
+    )
+    @test_throws "no delay from 2026-02-28 to 2026-03-01" expected(
+        delay, ones(7); history = ones(2)
+    )
+    @test_throws "`days = 2026-02-28:Day(1):2026-03-08`" expected(
+        delay, ones(9)
+    )
 end
 
 @testitem "The operator shares the delay's matrix" begin
@@ -109,7 +117,7 @@ end
         later = expected(d, both[:, 6:end]; history = both[:, 1:5])
         @test later ≈ got[:, 6:end]
     end
-    @test_throws "got 2 days of cases" expected(delay, both')
+    @test_throws "2 days of cases" expected(delay, both')
     @test_throws "and 3 of history" expected(delay, young; history = ones(3))
     @test_throws "has the form of `cases`" expected(
         [0.5, 0.5], both; history = ones(3)

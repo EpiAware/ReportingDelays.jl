@@ -74,8 +74,11 @@ _operator(p::AbstractMatrix) = Convolution(TimeVarying(p, Primary()))
 @doc raw"""
 The delay of cases on one date, as a distribution over 0, 1, 2, ... days.
 
-It is the delay of the cases that are reported, so its chances sum to one even where some cases never are.
-That is the delay to use for a line list, where everyone listed has been reported.
+A case may never be reported, so this is ModifiedDistributions' `thin` of the delay of the cases that are, by the share that are.
+Its chances are those in the column for `date` and sum to that share, and `rand` gives `missing` for a case that is never reported.
+
+Everyone in a line list of reports has been reported, so use the delay given that, which is `get_dist(delay_on(delay, date))` with `get_dist` from ModifiedDistributions.
+Where only the reports up to some date are listed, truncate that delay at the days there have been.
 
 # Arguments
 - `delay`: a delay by day, such as from [`weekday_effect`](@ref).
@@ -83,19 +86,40 @@ That is the delay to use for a line list, where everyone listed has been reporte
 
 # Examples
 
-A case on a Friday, with fewer reports at weekends.
+A case on a Friday, with fewer reports at weekends and one case in five never reported.
 
 ```jldoctest
-julia> using ReportingDelays, Dates, Distributions
+julia> using ReportingDelays, Dates, Distributions, ModifiedDistributions
 
 julia> days = Date(2026, 1, 5):Day(1):Date(2026, 1, 11);
 
-julia> delay = weekday_effect([0.5, 0.3, 0.2], [0, 0, 0, 0, 0, -1, -1]; days);
+julia> delay = weekday_effect([0.4, 0.24, 0.16], [0, 0, 0, 0, 0, -1, -1]; days);
 
 julia> friday = delay_on(delay, Date(2026, 1, 9));
 
-julia> round.((mean(friday), pdf(friday, 1)); digits = 2)
-(0.82, 0.18)
+julia> round.(pdf.(friday, 0:2); digits = 3)
+3-element Vector{Float64}:
+ 0.4
+ 0.142
+ 0.258
+```
+
+The same delay for a case that was reported.
+
+```jldoctest
+julia> using ReportingDelays, Dates, Distributions, ModifiedDistributions
+
+julia> days = Date(2026, 1, 5):Day(1):Date(2026, 1, 11);
+
+julia> delay = weekday_effect([0.4, 0.24, 0.16], [0, 0, 0, 0, 0, -1, -1]; days);
+
+julia> reported = get_dist(delay_on(delay, Date(2026, 1, 9)));
+
+julia> round.(pdf.(reported, 0:2); digits = 3)
+3-element Vector{Float64}:
+ 0.5
+ 0.177
+ 
 ```
 
 # See also
@@ -112,9 +136,12 @@ function delay_on(delay::DelayByDay, date::Date)
     p = delay.chances[:, t]
     held = sum(p)
     held > 0 || throw(ArgumentError("no case on $date is reported"))
-    return DiscreteNonParametric(
+    law = DiscreteNonParametric(
         0:(length(p) - 1), p ./ held; check_args = false
     )
+    # Thinned whatever the share is, so that the type does not depend on it.
+    # Rounding can take the share just past one.
+    return thin(law, min(held, one(held)))
 end
 
 function _check_days(days::AbstractVector{Date})

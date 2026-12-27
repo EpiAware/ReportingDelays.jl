@@ -75,13 +75,20 @@ end
 
 _check_covered(delay, earlier, later) = nothing
 function _check_covered(delay::DelayByDay, earlier, later)
-    earlier + later == length(delay.days) || throw(
+    given, wanted = length(delay.days), earlier + later
+    given == wanted && return nothing
+    from, to = first(delay.days), last(delay.days)
+    start = to - Day(wanted - 1)
+    # Cases are taken to end on the delay's last day.
+    problem = given < wanted ?
+        "it has no delay from $start to $(from - Day(1)); build it with " *
+        "`days = $start:Day(1):$to`, which starts with the history" :
+        "give the $(given - later) days of cases before these as `history`, " *
+        "or build it with `days` that start on $start"
+    throw(
         DimensionMismatch(
-            "this delay is for the $(length(delay.days)) days from " *
-                "$(first(delay.days)) to $(last(delay.days)); got " *
-                "$later days of cases" *
-                (earlier == 0 ? "" : " and $earlier of history")
+            "this delay is for the $given days from $from to $to, and there " *
+                "are $later days of cases and $earlier of history: $problem"
         )
     )
-    return nothing
 end
