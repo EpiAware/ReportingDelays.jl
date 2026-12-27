@@ -177,6 +177,14 @@ function _hazard_effects(p::AbstractMatrix, effects::AbstractMatrix)
     return mapreduce(hcat, axes(p, 2)) do t
         column = p[:, t]
         held = sum(column)
+        # With no mass left the shape of the delay is gone, and a derivative in
+        # the share reported would be wrong.
+        held > 0 || throw(
+            ArgumentError(
+                "no event on day $t is reported, so an effect has nothing " *
+                    "to change; add the effects before the share reported"
+            )
+        )
         held .* apply_hazard_effects(column ./ held, effects[:, t])
     end
 end

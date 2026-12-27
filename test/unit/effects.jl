@@ -168,4 +168,7 @@ end
         "DelayByDay(2026-01-05:Day(1):2026-02-15, <6×42 chances>)"
     @test_throws "a column for each day" DelayByDay(days, ones(2, 3))
     @test_throws "at most 1" DelayByDay(days, ones(2, length(days)))
+    never = DelayByDay(days, zeros(2, length(days)))
+    @test expected(never, cases) == zeros(length(days))
+    @test_throws "no event on day 1" weekday_effect(never, weekend)
 end
