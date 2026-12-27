@@ -1,0 +1,55 @@
+# PACKAGE-OWNED — scaffold writes this once and never overwrites it.
+#
+# Per-backend AD gradient test items. Each backend is its own `@testitem`,
+# tagged so the per-backend CI can select it with a tag filter (e.g. `julia
+# test/ad/runtests.jl enzyme_reverse`). Harness wiring lives in the managed
+# `setup.jl`; the SCENARIOS come from the package's own `ADFixtures`
+# registry. This starter seed covers every backend the kit knows about; add
+# or trim backends and categories to match the package afterwards.
+
+@testitem "ForwardDiff gradients (marginal)" tags = [:ad, :forwarddiff] setup = [ADHelpers] begin
+    test_working_backend("ForwardDiff")
+end
+
+@testitem "ReverseDiff (tape) gradients (marginal)" tags = [:ad, :reversediff] setup = [ADHelpers] begin
+    test_working_backend("ReverseDiff (tape)")
+end
+
+@testitem "ReverseDiff (compiled) gradients (marginal)" tags = [:ad, :reversediff_compiled] setup = [ADHelpers] begin
+    test_working_backend("ReverseDiff (compiled)")
+end
+
+@testitem "Enzyme forward gradients (marginal)" tags = [:ad, :enzyme, :enzyme_forward] setup = [ADHelpers] begin
+    test_working_backend("Enzyme forward")
+end
+
+@testitem "Enzyme reverse gradients (marginal)" tags = [:ad, :enzyme, :enzyme_reverse] setup = [ADHelpers] begin
+    test_working_backend("Enzyme reverse")
+end
+
+@testitem "Mooncake reverse gradients (marginal)" tags = [:ad, :mooncake, :mooncake_reverse] setup = [ADHelpers] begin
+    test_working_backend("Mooncake reverse")
+end
+
+@testitem "Mooncake forward gradients (marginal)" tags = [:ad, :mooncake, :mooncake_forward] setup = [ADHelpers] begin
+    test_working_backend("Mooncake forward")
+end
+
+@testitem "A compiled tape follows the model to new parameters" tags = [
+    :ad, :reversediff_compiled,
+] begin
+    using ADFixtures: scenarios
+    using DifferentiationInterface: unwrap
+    using ForwardDiff: ForwardDiff
+    using ReverseDiff: ReverseDiff
+
+    for s in scenarios()
+        fixed = map(unwrap, s.contexts)
+        target(θ) = s.f(θ, fixed...)
+        tape = ReverseDiff.compile(ReverseDiff.GradientTape(target, s.x))
+        for θ in (s.x, 0.8 .* s.x .+ 0.1, 1.1 .* s.x .- 0.2)
+            g = ReverseDiff.gradient!(similar(θ), tape, θ)
+            @test g ≈ ForwardDiff.gradient(target, θ) rtol = 1.0e-6
+        end
+    end
+end

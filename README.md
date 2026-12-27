@@ -1,1 +1,111 @@
-# ReportingDelays.jl
+# ReportingDelays <picture><source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/logo-dark.svg"><img src="docs/src/assets/logo.svg" width="150" alt="ReportingDelays logo" align="right"></picture>
+
+<!-- badges:start -->
+| **Documentation** | **Build Status** | **Code Quality** | **License & DOI** | **Downloads** |
+|:-----------------:|:----------------:|:----------------:|:-----------------:|:-------------:|
+| [![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://reportingdelays.epiaware.org/stable/) [![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://reportingdelays.epiaware.org/dev/) | [![Test](https://github.com/EpiAware/ReportingDelays.jl/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/EpiAware/ReportingDelays.jl/actions/workflows/test.yaml) [![codecov](https://codecov.io/gh/EpiAware/ReportingDelays.jl/graph/badge.svg)](https://codecov.io/gh/EpiAware/ReportingDelays.jl) [![AD](https://github.com/EpiAware/ReportingDelays.jl/actions/workflows/ad.yaml/badge.svg?branch=main)](https://github.com/EpiAware/ReportingDelays.jl/actions/workflows/ad.yaml) | [![code style: runic](https://img.shields.io/badge/code_style-%E1%9A%B1%E1%9A%A2%E1%9A%BE%E1%9B%81%E1%9A%B2-black)](https://github.com/fredrikekre/Runic.jl) [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl) [![JET](https://img.shields.io/badge/%E2%9C%88%EF%B8%8F%20tested%20with%20-%20JET.jl%20-%20red)](https://github.com/aviatesk/JET.jl) | [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) | [![Downloads](https://img.shields.io/badge/dynamic/json?url=http%3A%2F%2Fjuliapkgstats.com%2Fapi%2Fv1%2Ftotal_downloads%2FReportingDelays&query=total_requests&label=Downloads)](https://juliapkgstats.com/pkg/ReportingDelays) [![Downloads](https://img.shields.io/badge/dynamic/json?url=http%3A%2F%2Fjuliapkgstats.com%2Fapi%2Fv1%2Fmonthly_downloads%2FReportingDelays&query=total_requests&suffix=%2Fmonth&label=Downloads)](https://juliapkgstats.com/pkg/ReportingDelays) |
+
+| ForwardDiff | ReverseDiff (tape) | ReverseDiff (compiled) | Enzyme forward | Enzyme reverse | Mooncake reverse | Mooncake forward |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| [![cov ForwardDiff](https://codecov.io/gh/EpiAware/ReportingDelays.jl/graph/badge.svg?flag=ad-forwarddiff)](https://app.codecov.io/gh/EpiAware/ReportingDelays.jl?flags%5B0%5D=ad-forwarddiff) | [![cov ReverseDiff](https://codecov.io/gh/EpiAware/ReportingDelays.jl/graph/badge.svg?flag=ad-reversediff)](https://app.codecov.io/gh/EpiAware/ReportingDelays.jl?flags%5B0%5D=ad-reversediff) | [![cov ReverseDiff compiled](https://codecov.io/gh/EpiAware/ReportingDelays.jl/graph/badge.svg?flag=ad-reversediff-compiled)](https://app.codecov.io/gh/EpiAware/ReportingDelays.jl?flags%5B0%5D=ad-reversediff-compiled) | [![cov Enzyme forward](https://codecov.io/gh/EpiAware/ReportingDelays.jl/graph/badge.svg?flag=ad-enzyme-forward)](https://app.codecov.io/gh/EpiAware/ReportingDelays.jl?flags%5B0%5D=ad-enzyme-forward) | [![cov Enzyme reverse](https://codecov.io/gh/EpiAware/ReportingDelays.jl/graph/badge.svg?flag=ad-enzyme-reverse)](https://app.codecov.io/gh/EpiAware/ReportingDelays.jl?flags%5B0%5D=ad-enzyme-reverse) | [![cov Mooncake reverse](https://codecov.io/gh/EpiAware/ReportingDelays.jl/graph/badge.svg?flag=ad-mooncake-reverse)](https://app.codecov.io/gh/EpiAware/ReportingDelays.jl?flags%5B0%5D=ad-mooncake-reverse) | [![cov Mooncake forward](https://codecov.io/gh/EpiAware/ReportingDelays.jl/graph/badge.svg?flag=ad-mooncake-forward)](https://app.codecov.io/gh/EpiAware/ReportingDelays.jl?flags%5B0%5D=ad-mooncake-forward) |
+<!-- badges:end -->
+
+Reporting delays that change with the date, built from Distributions.jl distributions.
+
+## Why ReportingDelays?
+
+- Say that fewer cases are reported at weekends, or on a public holiday, in one line.
+- Start from any delay: a Distributions.jl distribution in days, or the chance of a report on each day.
+- Get the reports to expect on each day from the number of cases, with one function, `expected`.
+- Estimate the delay and the effects together, as gradients work with the main automatic differentiation packages.
+
+## Installation
+
+With Julia 1.13 or later:
+
+```julia
+using Pkg
+Pkg.add(url = "https://github.com/EpiAware/ReportingDelays.jl")
+```
+
+With Julia 1.12, clone the repository:
+
+```sh
+git clone https://github.com/EpiAware/ReportingDelays.jl
+```
+
+Then, from the folder that holds the clone, instantiate its environment:
+
+```julia
+using Pkg
+Pkg.activate("ReportingDelays.jl")
+Pkg.instantiate()
+```
+
+## Getting started
+
+Take 100 cases a day, each reported after a delay of about three days, and a surveillance team that reports less at weekends.
+
+```julia
+using ReportingDelays, Distributions, Dates
+
+days = Date(2026, 1, 5):Day(1):Date(2026, 2, 1)
+weekend = [0, 0, 0, 0, 0, -1, -1]  # Monday first
+delay = weekday_effect(LogNormal(1.0, 0.5), weekend; days)
+
+reports = expected(delay, fill(100, length(days)))
+round.(Int, reports[15:21])  # the third week, Monday to Sunday
+```
+
+Cases are steady, but reports fall on Saturday and Sunday and catch up on Monday.
+Each effect is added to the logit of the chance that a case not reported yet is reported on that day, so `-1` makes a report less likely and `0` changes nothing.
+Every case is still reported in the end.
+[AlgebraOfGraphics](https://aog.makie.org/stable/) plots the reports:
+
+```julia
+using AlgebraOfGraphics, CairoMakie
+
+week = (day = dayabbr.(days[15:21]), reports = reports[15:21])
+draw(
+    data(week) * mapping(:day => sorter(week.day), :reports) *
+        visual(BarPlot);
+    axis = (xlabel = "Day of the report", ylabel = "Expected reports")
+)
+```
+
+`report_date_effect` does the same for single dates, and takes a function of the date or a number for each one.
+The [tutorials](https://reportingdelays.epiaware.org/dev/tutorials/) show both.
+
+## Related packages
+
+- [ModifiedDistributions.jl](https://modifieddistributions.epiaware.org/dev/) applies the effects to the hazard of the delay.
+- [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/dev/) turns a delay into daily chances and sums the reports.
+- [CensoredDistributions.jl](https://censoreddistributions.epiaware.org/stable/) allows for events and reports known only to the day.
+- [epinowcast](https://package.epinowcast.org/) is the R package whose model of report date effects this follows, for nowcasting.
+- [primarycensored](https://primarycensored.epinowcast.org/) and [epidist](https://epidist.epinowcast.org/) are the R packages behind the daily chances and the estimation of delays.
+
+## Where to learn more
+
+- [GitHub Repository](https://github.com/EpiAware/ReportingDelays.jl)
+
+<!-- standard-sections:start -->
+<!-- MANAGED by EpiAwarePackageTools.scaffold — do not edit between the
+     markers. These standard sections are re-rendered on every update;
+     edit the package-owned sections outside them, or CITATION.cff. -->
+
+## Contributing
+
+We welcome contributions and new contributors!
+Please open an issue or pull request on [GitHub](https://github.com/EpiAware/ReportingDelays.jl).
+This package follows [ColPrac](https://github.com/SciML/ColPrac) and is formatted with [Runic](https://github.com/fredrikekre/Runic.jl).
+
+## How to cite
+
+If you use ReportingDelays in your work, please cite it.
+Citation metadata lives in `CITATION.cff` in the repository root, which GitHub renders as a "Cite this repository" button on the [repository page](https://github.com/EpiAware/ReportingDelays.jl).
+
+## Code of conduct
+
+Please note that the ReportingDelays project is released with a [Contributor Code of Conduct](https://github.com/EpiAware/.github/blob/main/CODE_OF_CONDUCT.md).
+By contributing, you agree to abide by its terms.
+<!-- standard-sections:end -->

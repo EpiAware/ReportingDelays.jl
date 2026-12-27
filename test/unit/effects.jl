@@ -1,0 +1,174 @@
+@testsnippet Effects begin
+    using Dates, Distributions
+    using ModifiedDistributions: thin
+
+    days = Date(2026, 1, 5):Day(1):Date(2026, 2, 15)
+    weekend = [0.0, 0.0, 0.0, 0.0, 0.0, -1.2, -0.7]
+    base = [0.0, 0.35, 0.3, 0.2, 0.1, 0.05]
+
+    # The chance that an event on `day` is reported after `d` days, one day at a
+    # time from its definition, for a delay reported in full.
+    function by_hand(p, effect, day)
+        left, out = 1.0, zeros(length(p))
+        for d in 0:(length(p) - 1)
+            hazard = p[d + 1] / sum(p[(d + 1):end])
+            if d < length(p) - 1 && 0 < hazard < 1
+                odds = hazard / (1 - hazard) * exp(effect(day + Day(d)))
+                hazard = odds / (1 + odds)
+            end
+            out[d + 1] = left * hazard
+            left -= out[d + 1]
+        end
+        return out
+    end
+end
+
+@testitem "Effects match the hazard worked out by hand" setup = [Effects] begin
+    effect(date) = weekend[dayofweek(date)]
+    delay = weekday_effect(base, weekend; days)
+    for (t, day) in enumerate(days)
+        @test delay.chances[:, t] ≈ by_hand(base, effect, day)
+    end
+    dates = first(days):Day(1):(last(days) + Day(5))
+    from_function = report_date_effect(base, effect; days)
+    from_vector = report_date_effect(base, effect.(dates); days)
+    @test from_function.chances == delay.chances
+    @test from_vector.chances == delay.chances
+end
+
+@testitem "Effects match simulated people" setup = [Effects] begin
+    using StableRNGs
+    # Each person is asked about once a day until they are reported.
+    function days_to_report(rng, day)
+        for d in 0:(length(base) - 2)
+            left = sum(base[(d + 1):end])
+            odds = base[d + 1] / (left - base[d + 1])
+            odds *= exp(weekend[dayofweek(day + Day(d))])
+            rand(rng) < odds / (1 + odds) && return d
+        end
+        return length(base) - 1
+    end
+    rng = StableRNG(1)
+    n = 20_000
+    some_days = days[1:7]
+    reports = zeros(length(some_days))
+    for (t, day) in enumerate(some_days), _ in 1:n
+        s = t + days_to_report(rng, day)
+        s <= length(some_days) && (reports[s] += 1)
+    end
+    delay = weekday_effect(base, weekend; days = some_days)
+    want = expected(delay, fill(n, length(some_days)))
+    @test all(abs.(reports .- want) .<= 5 .* sqrt.(want))
+end
+
+@testitem "No effect leaves a delay as it was" setup = [Effects] begin
+    for delay in (base, LogNormal(1.0, 0.5), Poisson(3.0))
+        none = weekday_effect(delay, zeros(7); days)
+        cases = 50.0 .+ (1:length(days))
+        @test expected(none, cases) ≈ expected(delay, cases)
+    end
+end
+
+@testitem "Every event is reported by the longest delay" setup = [Effects] begin
+    delay = weekday_effect(LogNormal(1.0, 0.5), weekend; days, max_delay = 20)
+    @test size(delay.chances) == (21, length(days))
+    @test all(≈(1), sum(delay.chances; dims = 1))
+    # The share kept is that of the delay cut at 20 days and scaled to one.
+    whole = weekday_effect(LogNormal(1.0, 0.5), zeros(7); days, max_delay = 20)
+    # A uniform time in the day of the event, by averaging over it.
+    us = (0.5:9999.5) ./ 10_000
+    F(x) = sum(u -> cdf(LogNormal(1.0, 0.5), x - u), us) / length(us)
+    want = [F(d + 1) - F(d) for d in 0:20] ./ F(21)
+    @test maximum(abs.(whole.chances[:, 1] .- want)) < 1.0e-6
+end
+
+@testitem "A share that is never reported is kept" setup = [Effects] begin
+    delay = LogNormal(1.0, 0.5)
+    all_reported = weekday_effect(delay, weekend; days, max_delay = 20)
+    some = weekday_effect(thin(delay, 0.6), weekend; days, max_delay = 20)
+    @test some.chances ≈ 0.6 .* all_reported.chances
+    again = report_date_effect(some, _ -> 0.4)
+    @test all(≈(0.6), sum(again.chances; dims = 1))
+end
+
+@testitem "Effects add up in any order" setup = [Effects] begin
+    holiday(date) = date == Date(2026, 1, 14) ? -2.0 : 0.0
+    both(date) = holiday(date) + weekend[dayofweek(date)]
+    one = report_date_effect(weekday_effect(base, weekend; days), holiday)
+    two = weekday_effect(report_date_effect(base, holiday; days), weekend)
+    @test one.chances ≈ two.chances
+    @test one.chances ≈ report_date_effect(base, both; days).chances
+end
+
+@testitem "No reports on a date with an effect of -Inf" setup = [Effects] begin
+    closed = Date(2026, 1, 14)
+    delay = report_date_effect(
+        [0.5, 0.3, 0.2], date -> date == closed ? -Inf : 0.0; days
+    )
+    s = findfirst(days .== closed)
+    @test delay.chances[1, s] == 0
+    @test delay.chances[2, s - 1] == 0
+    # Events two days before are on their last day, so they are still reported.
+    @test delay.chances[3, s - 2] ≈ 0.2
+end
+
+@testitem "Errors say what to write" setup = [Effects] begin
+    ln = LogNormal(1.0, 0.5)
+    @test_throws "seven effects, Monday first" weekday_effect(
+        ln, weekend[1:6]; days
+    )
+    @test_throws "max_delay >= 13" weekday_effect(
+        ln, weekend; days, max_delay = 5
+    )
+    @test_throws "whole number of days" weekday_effect(
+        ln, weekend; days, max_delay = 20.5
+    )
+    @test_throws "from 0" weekday_effect(ln, weekend; days, max_delay = -1)
+    @test_throws "sums to 1" weekday_effect([0.5, 0.3], weekend; days)
+    @test_throws "leave out `max_delay = 9`" expected(
+        base, ones(3); max_delay = 9
+    )
+    @test_throws "none left out" weekday_effect(
+        base, weekend; days = days[1:2:9]
+    )
+    @test_throws "holds no days" weekday_effect(base, weekend; days = Date[])
+    @test_throws "dates of the events" weekday_effect(base, weekend; days = 1:3)
+    @test_throws "give an effect for each" report_date_effect(
+        base, zeros(3); days
+    )
+    @test_throws "function of the date" report_date_effect(base, 0.3; days)
+    @test_throws "is reported" weekday_effect(thin(ln, 0.0), weekend; days)
+    delay = weekday_effect(base, weekend; days)
+    @test_throws "leave out `days`" weekday_effect(
+        delay, weekend; days = days[2:end]
+    )
+end
+
+@testitem "A delay by day prints the call that built it" setup = [Effects] begin
+    delay = weekday_effect(LogNormal(1.0, 0.5), [0, 0, 0, 0, 0, -1, -1]; days)
+    call = "weekday_effect(LogNormal(1.0, 0.5), [0, 0, 0, 0, 0, -1, -1]; " *
+        "days = 2026-01-05:Day(1):2026-02-15)"
+    @test sprint(show, delay) == call
+    longer = report_date_effect(delay, _ -> 0.0)
+    @test startswith(sprint(show, longer), "report_date_effect(weekday_effect(")
+    @test occursin("<function>", sprint(show, longer))
+    many = report_date_effect(base, zeros(length(days) + 5); days)
+    @test occursin("<47 numbers>", sprint(show, many))
+    @test !occursin('\n', sprint(show, many))
+end
+
+@testitem "A delay by day from a matrix of chances" setup = [Effects] begin
+    using ReportingDelays: DelayByDay
+    built = weekday_effect(base, weekend; days)
+    own = DelayByDay(days, built.chances)
+    cases = 50.0 .+ (1:length(days))
+    @test expected(own, cases) == expected(built, cases)
+    @test weekday_effect(own, zeros(7)).chances ≈ built.chances
+    @test sprint(show, own) ==
+        "DelayByDay(2026-01-05:Day(1):2026-02-15, <6×42 chances>)"
+    @test_throws "a column for each day" DelayByDay(days, ones(2, 3))
+    @test_throws "at most 1" DelayByDay(days, ones(2, length(days)))
+    never = DelayByDay(days, zeros(2, length(days)))
+    @test expected(never, cases) == zeros(length(days))
+    @test_throws "no event on day 1" weekday_effect(never, weekend)
+end

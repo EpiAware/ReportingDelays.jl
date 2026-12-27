@@ -1,0 +1,168 @@
+# PACKAGE-OWNED — scaffold writes this once and never overwrites it.
+#
+# AD-fixture registry implementing the EpiAwarePackageTools `ADRegistry`
+# contract: scenarios (each with a ForwardDiff reference), a backend list,
+# and broken/skip bookkeeping, consumed by the shared harness
+# (`test/ad/setup.jl`).
+module ADFixtures
+
+using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
+    AutoMooncakeForward
+using DifferentiationInterface: DifferentiationInterface, Constant
+import DifferentiationInterfaceTest as DIT
+import ForwardDiff, ReverseDiff, Enzyme, Mooncake
+using Dates: Date, Day
+using Distributions: LogNormal
+using ModifiedDistributions: thin
+using ReportingDelays: expected, report_date_effect, weekday_effect
+
+export scenarios, backends, broken_scenario_names,
+    backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
+
+# ForwardDiff reference gradient for a scenario function.
+function _reference(f, θ, contexts)
+    return DifferentiationInterface.gradient(
+        f, AutoForwardDiff(), θ, contexts...
+    )
+end
+
+const DAYS = Date(2026, 1, 5):Day(1):Date(2026, 1, 25)
+const HOLIDAY = Date(2026, 1, 14)
+
+# Weights that differ by day, so that no part of a gradient cancels.
+_score(y) = sum(i -> (1 + i / 10) * log(y[i] + 1), eachindex(y))
+# Seven effects, Monday first, from one for each day of the weekend.
+_week(a, b) = [zero(a), zero(a), zero(a), zero(a), zero(a), a, b]
+# Chances that sum to one, the last of them against the others.
+function _chances(θ)
+    w = [exp.(θ); one(eltype(θ))]
+    return w ./ sum(w)
+end
+
+# The weekend effects alone, on a fixed delay.
+function _weekend(θ, cases)
+    delay = weekday_effect(
+        LogNormal(1.0, 0.5), _week(θ[1], θ[2]); days = DAYS, max_delay = 20
+    )
+    return _score(expected(delay, exp.(cases)))
+end
+
+# The chance of a report on each day of the delay, with no report on day 0.
+function _vector(θ, cases)
+    p = [zero(eltype(θ)); _chances(θ[1:3])]
+    delay = weekday_effect(p, _week(θ[4], θ[5]); days = DAYS)
+    return _score(expected(delay, exp.(cases)))
+end
+
+# An effect for each date a report can fall on.
+function _by_date(θ, cases)
+    delay = report_date_effect([0.1, 0.4, 0.3, 0.2], θ; days = DAYS)
+    return _score(expected(delay, exp.(cases)))
+end
+
+# Everything a model can estimate: the delay, the share reported, the weekend
+# and holiday effects and the cases on each day.
+function _everything(θ)
+    base = thin(LogNormal(θ[1], exp(θ[2])), 1 / (1 + exp(-θ[3])))
+    weekly = weekday_effect(
+        base, _week(θ[4], θ[5]); days = DAYS, max_delay = 25
+    )
+    delay = report_date_effect(
+        weekly, date -> date == HOLIDAY ? θ[6] : zero(θ[6])
+    )
+    return _score(expected(delay, exp.(θ[7:end])))
+end
+
+@doc raw"""
+    scenarios(; with_reference = false, category = :marginal)
+
+The AD gradient scenarios. Each is a `DIT.Scenario{:gradient, :out}` whose
+`res1` carries a ForwardDiff reference when `with_reference = true`. Fixed
+inputs, such as the cases, are numeric `Constant` contexts on the log scale,
+as some backends prepare with them set to zero.
+"""
+function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
+    out = DIT.Scenario{:gradient, :out}[]
+    category === :marginal || return out
+    n = length(DAYS)
+    cases = [4.0 + sin(t / 3) for t in 1:n]
+    by_date = [0.3 * cos(s) for s in 1:(n + 3)]
+    everything = [1.0; -0.7; 0.4; -1.0; -0.5; -2.0; cases]
+    for (name, f, θ, contexts) in (
+            ("weekend effect", _weekend, [-1.0, -0.5], (Constant(cases),)),
+            (
+                "delay vector and weekend effect", _vector,
+                [0.2, 0.5, -0.3, -1.0, -0.5], (Constant(cases),),
+            ),
+            ("effect for each date", _by_date, by_date, (Constant(cases),)),
+            ("every parameter at once", _everything, everything, ()),
+        )
+        push!(
+            out,
+            DIT.Scenario{:gradient, :out}(
+                f, θ, contexts...; name,
+                res1 = with_reference ? _reference(f, θ, contexts) : nothing
+            )
+        )
+    end
+    return out
+end
+
+@doc raw"""
+    backends()
+
+The AD backends to test, as `(; name, backend)` named tuples. Seeded to match
+every backend `test/ad/scenarios.jl` emits a testitem for, so a fresh package
+passes its AD suite out of the box; trim to the subset the package actually
+supports.
+"""
+function backends()
+    return [
+        (name = "ForwardDiff", backend = AutoForwardDiff()),
+        (
+            name = "ReverseDiff (tape)",
+            backend = AutoReverseDiff(compile = false),
+        ),
+        (
+            name = "ReverseDiff (compiled)",
+            backend = AutoReverseDiff(compile = true),
+        ),
+        (name = "Enzyme forward", backend = AutoEnzyme(mode = Enzyme.Forward)),
+        (name = "Enzyme reverse", backend = AutoEnzyme(mode = Enzyme.Reverse)),
+        (name = "Mooncake reverse", backend = AutoMooncake(config = nothing)),
+        (name = "Mooncake forward", backend = AutoMooncakeForward()),
+    ]
+end
+
+@doc raw"""
+Scenarios broken on every backend, as `name => reason`.
+
+Every entry states its cause, and a scenario that starts passing fails the
+suite until it is removed from here.
+"""
+broken_scenario_names() = Dict{String, String}()
+
+@doc raw"""
+Per-backend broken scenarios, as `backend => Dict(scenario => reason)`, for
+example `Dict("Enzyme reverse" => Dict("AR" => "needs runtime activity"))`.
+"""
+backend_broken_scenarios() = Dict{String, Dict{String, String}}()
+
+@doc raw"""
+Per-backend scenarios too unstable to run at all, in the same shape, with the
+reason each cannot run.
+"""
+backend_skip_scenarios() = Dict{String, Dict{String, String}}()
+
+# Optional, so it is not defined here: define `benchmark_scenario_names()` in
+# this module to return the scenario names the docs benchmark page measures,
+# when the full registry makes that build too slow. The managed page reads it
+# when it exists.
+
+@doc raw"""
+Scenarios whose ForwardDiff reference is not cross-checked against finite
+differences (non-smooth ones), as `name => reason`.
+"""
+reference_skip_scenarios() = Dict{String, String}()
+
+end # module ADFixtures
