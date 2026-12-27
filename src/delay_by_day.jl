@@ -5,7 +5,7 @@ Column ``t`` of `chances` is the delay of events on `days[t]`, with the chance o
 It is the matrix `ModifiedDistributions.apply_hazard_effects` returns, and `Convolution(delay)` hands the same matrix to ComposableRecurrences as `TimeVarying(delay.chances, Primary())`.
 
 Build one with [`report_date_effect`](@ref) or [`weekday_effect`](@ref), and use it with [`expected`](@ref).
-It prints as the call that built it.
+It prints as the call that built it, which it keeps in `builder` and `args`.
 
 `DelayByDay(days, chances)` makes one from your own matrix, for a pattern this package does not have.
 A column may sum to less than one, when some events are never reported.
@@ -13,7 +13,7 @@ A column may sum to less than one, when some events are never reported.
 struct DelayByDay{
         F, A <: Tuple, V <: AbstractVector{Date}, M <: AbstractMatrix{<:Real},
     }
-    "The function that built the delay, or `nothing` for a matrix given directly."
+    "The function that built the delay, or `nothing` for a matrix."
     builder::F
     "What that function was given: the delay it started from and the effects."
     args::A

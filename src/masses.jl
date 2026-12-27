@@ -1,7 +1,7 @@
 # The share of events reported on each day after the event, day 0 first. The
-# days up to the longest delay hold all of the delay, so what lies past it, which
-# `delay_lags` keeps small, is shared over them. A delay that may never be
-# reported keeps its own total.
+# days up to the longest delay hold all of the delay, so what lies past it,
+# which `delay_lags` keeps small, is shared over them. A delay that may never
+# be reported keeps its own total.
 function _masses(delay, max_delay)
     p = delay_masses(delay, _lags(delay, max_delay))
     held = sum(p)

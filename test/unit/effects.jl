@@ -128,7 +128,9 @@ end
     @test_throws "leave out `max_delay = 9`" expected(
         base, ones(3); max_delay = 9
     )
-    @test_throws "none left out" weekday_effect(base, weekend; days = days[1:2:9])
+    @test_throws "none left out" weekday_effect(
+        base, weekend; days = days[1:2:9]
+    )
     @test_throws "holds no days" weekday_effect(base, weekend; days = Date[])
     @test_throws "dates of the events" weekday_effect(base, weekend; days = 1:3)
     @test_throws "give an effect for each" report_date_effect(
