@@ -216,3 +216,17 @@ end
         delay, weekend; max_delay = 10
     )
 end
+
+@testitem "Patterns stack for a single day" setup = [Effects] begin
+    day = Date(2026, 1, 9)
+    one = day:Day(1):day
+    weekly = weekday_effect(base, weekend; days = one)
+    stacked = report_date_effect(weekly, _ -> 0.2)
+    both = report_date_effect(
+        base, date -> weekend[dayofweek(date)] + 0.2; days = one
+    )
+    @test size(stacked.chances) == (6, 1)
+    @test stacked.chances ≈ both.chances
+    @test size(changed_on(weekly, day => weekly).chances) == (6, 1)
+    @test size(weekly_batch(weekly; released = Thursday).chances, 2) == 1
+end

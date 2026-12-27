@@ -239,7 +239,7 @@ function _hazard_effects(p::AbstractVector, effects::AbstractMatrix)
     return held .* apply_hazard_effects(p ./ held, effects)
 end
 function _hazard_effects(p::AbstractMatrix, effects::AbstractMatrix)
-    return mapreduce(hcat, axes(p, 2)) do t
+    columns = map(axes(p, 2)) do t
         column = p[:, t]
         held = sum(column)
         # With no mass left the shape of the delay is gone, and a derivative in
@@ -254,4 +254,7 @@ function _hazard_effects(p::AbstractMatrix, effects::AbstractMatrix)
         )
         held .* apply_hazard_effects(column ./ held, effects[:, t])
     end
+    # The type of `mapreduce(hcat, ...)` could be a vector as far as the compiler
+    # knows, which stops Enzyme on Julia 1.12.
+    return reduce(hcat, columns)
 end
