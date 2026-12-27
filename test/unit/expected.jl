@@ -12,13 +12,17 @@
     @test expected(delay, cases) ≈ want
 end
 
-@testitem "expected takes a distribution or a vector" begin
-    using CensoredDistributions, Distributions
-    ln = LogNormal(1.0, 0.5)
-    cut = double_interval_censored(ln, Uniform(0, 1); upper = 21, interval = 1)
+@testitem "expected is the Convolution of the same delay" begin
+    using ComposableRecurrences: Convolution
+    using Distributions
+    using ModifiedDistributions: thin
     cases = collect(100.0:140.0)
-    p = pdf.(Ref(cut), 0:20)
-    @test expected(ln, cases; max_delay = 20) ≈ expected(p, cases)
+    for delay in (LogNormal(1.0, 0.5), Poisson(3.0), thin(Gamma(2.0, 1.0), 0.6))
+        @test expected(delay, cases; max_delay = 20) ==
+            Convolution(delay; lags = 21)(cases)
+    end
+    p = [0.5, 0.3, 0.1]
+    @test expected(p, cases) == Convolution(p)(cases)
     @test expected([0.5, 0.3, 0.2], [100, 100, 100, 0]) ≈ [50, 80, 100, 50]
 end
 

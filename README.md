@@ -59,7 +59,7 @@ round.(Int, reports[15:21])  # the third week, Monday to Sunday
 
 Cases are steady, but reports fall on Saturday and Sunday and catch up on Monday.
 Each effect is added to the logit of the chance that a case not reported yet is reported on that day, so `-1` makes a report less likely and `0` changes nothing.
-Every case is still reported in the end.
+The effect puts reports off, and does not lose any.
 [AlgebraOfGraphics](https://aog.makie.org/stable/) plots the reports:
 
 ```julia

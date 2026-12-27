@@ -1,14 +1,8 @@
-# The share of events reported on each day after the event, day 0 first. The
-# days up to the longest delay hold all of the delay, so what lies past it,
-# which `delay_lags` keeps small, is shared over them. A delay that may never
-# be reported keeps its own total.
+# The chance of a report on each day after the event, day 0 first. What lies
+# past the longest delay is left out and not made up for elsewhere, and
+# `delay_lags` keeps it small.
 function _masses(delay, max_delay)
-    p = delay_masses(delay, _lags(delay, max_delay))
-    held = sum(p)
-    held > 0 || throw(
-        ArgumentError("no event with the delay $(repr(delay)) is reported")
-    )
-    return p .* (occurrence_probability(delay) / held)
+    return delay_masses(delay, _lags(delay, max_delay))
 end
 function _masses(p::AbstractVector{<:Real}, max_delay)
     max_delay === nothing || max_delay == length(p) - 1 || throw(
@@ -17,10 +11,11 @@ function _masses(p::AbstractVector{<:Real}, max_delay)
                 "leave out `max_delay = $max_delay`"
         )
     )
-    all(>=(0), p) && isapprox(sum(p), 1; atol = 1.0e-6) || throw(
+    all(>=(0), p) && sum(p) <= 1 + 1.0e-6 || throw(
         ArgumentError(
             "a delay given as a vector holds the chance of a report on each " *
-                "day, day 0 first, and sums to 1; got a sum of $(sum(p))"
+                "day, day 0 first, and sums to at most 1; got a sum of " *
+                "$(sum(p))"
         )
     )
     return p

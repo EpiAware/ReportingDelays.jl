@@ -10,7 +10,8 @@ With ``h_d`` the hazard ``d`` days after the event and ``\beta_s`` the effect of
 
 A negative effect puts reports off to later days, a positive one brings them forward, and zero changes nothing.
 An effect of `-Inf` stops reports on that date.
-The same number of events is reported in the end, as whatever is left is reported on the last day of the delay.
+The same number of events is reported in the end, as those still to be reported on the last day of the delay are reported then.
+Events that are never reported stay that way.
 This is the model of [epinowcast](https://package.epinowcast.org/), worked out by `ModifiedDistributions.apply_hazard_effects`.
 
 An event and its report are taken to be known to the day, with the event equally likely at any time in its day.
@@ -18,13 +19,14 @@ A report on the day of the event has a delay of 0.
 
 # Arguments
 - `delay`: the delay before the effects: a distribution in days, a vector of the chance of a report on each day from day 0, or the result of another effect.
+  A vector sums to less than one when some events are never reported.
 - `effects`: a function that takes a date and returns its effect, or a vector with an effect for each date, from the first of `days` to the longest delay after the last one.
 
 # Keyword Arguments
 - `days`: the dates of the events, every day in order.
   A delay that already has effects keeps its own.
 - `max_delay`: the longest delay in days.
-  It is an error if it leaves out more than 0.1% of the delay; what it does leave out is shared over the days kept.
+  It is an error if it leaves out more than 0.1% of the delay; what it does leave out is lost, so those events are not reported.
   By default it is the longest the distribution allows, or the day by which 99.9% of events are reported.
   Give it when the parameters of the delay are estimated, so that the number of days does not change with them.
 
@@ -171,6 +173,12 @@ end
 # reported is taken out and put back.
 function _hazard_effects(p::AbstractVector, effects::AbstractMatrix)
     held = sum(p)
+    held > 0 || throw(
+        ArgumentError(
+            "no event with this delay is reported, so an effect has nothing " *
+                "to change"
+        )
+    )
     return held .* apply_hazard_effects(p ./ held, effects)
 end
 function _hazard_effects(p::AbstractMatrix, effects::AbstractMatrix)

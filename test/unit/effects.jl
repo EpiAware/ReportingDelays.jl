@@ -69,16 +69,17 @@ end
     end
 end
 
-@testitem "Every event is reported by the longest delay" setup = [Effects] begin
+@testitem "What lies past the longest delay is lost" setup = [Effects] begin
     delay = weekday_effect(LogNormal(1.0, 0.5), weekend; days, max_delay = 20)
     @test size(delay.chances) == (21, length(days))
-    @test all(≈(1), sum(delay.chances; dims = 1))
-    # The share kept is that of the delay cut at 20 days and scaled to one.
+    # What lies past 20 days is lost, and the effects lose nothing more.
     whole = weekday_effect(LogNormal(1.0, 0.5), zeros(7); days, max_delay = 20)
     # A uniform time in the day of the event, by averaging over it.
     us = (0.5:9999.5) ./ 10_000
     F(x) = sum(u -> cdf(LogNormal(1.0, 0.5), x - u), us) / length(us)
-    want = [F(d + 1) - F(d) for d in 0:20] ./ F(21)
+    totals = sum(delay.chances; dims = 1)
+    @test maximum(abs.(totals .- F(21))) < 1.0e-6
+    want = [F(d + 1) - F(d) for d in 0:20]
     @test maximum(abs.(whole.chances[:, 1] .- want)) < 1.0e-6
 end
 
@@ -88,7 +89,11 @@ end
     some = weekday_effect(thin(delay, 0.6), weekend; days, max_delay = 20)
     @test some.chances ≈ 0.6 .* all_reported.chances
     again = report_date_effect(some, _ -> 0.4)
-    @test all(≈(0.6), sum(again.chances; dims = 1))
+    @test sum(again.chances; dims = 1) ≈ sum(some.chances; dims = 1)
+    # The same for a delay given as a vector.
+    whole = weekday_effect(base, weekend; days)
+    part = weekday_effect(0.6 .* base, weekend; days)
+    @test part.chances ≈ 0.6 .* whole.chances
 end
 
 @testitem "Effects add up in any order" setup = [Effects] begin
@@ -124,7 +129,7 @@ end
         ln, weekend; days, max_delay = 20.5
     )
     @test_throws "from 0" weekday_effect(ln, weekend; days, max_delay = -1)
-    @test_throws "sums to 1" weekday_effect([0.5, 0.3], weekend; days)
+    @test_throws "at most 1" weekday_effect([0.9, 0.3], weekend; days)
     @test_throws "leave out `max_delay = 9`" expected(
         base, ones(3); max_delay = 9
     )
