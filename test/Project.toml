@@ -28,7 +28,7 @@ ComposableRecurrences = {rev = "bb71e20db7f9961b5ae4fc1cc86fb89a6ab8b989", url =
 ConvolvedDistributions = {rev = "50dd8aceaec2e9a1fd80be0920699bbb970940a7", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
 EpiAwareADTools = {rev = "47c66224f70e08388ffecfef80064b6e1c9517c5", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 EpiAwarePackageTools = {rev = "f0c0d3a398b7ee0f7f671c6525dd7221a3585f74", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
-ModifiedDistributions = {rev = "501b88e7df48e7fbf275aadc82ccfddf1e402a1f", url = "https://github.com/EpiAware/ModifiedDistributions.jl"}
+ModifiedDistributions = {rev = "5bcbadfac621e441ce42d0e7e15de51bd4e62f6e", url = "https://github.com/EpiAware/ModifiedDistributions.jl"}
 ReportingDelays = {path = ".."}
 
 [compat]
