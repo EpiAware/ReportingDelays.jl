@@ -29,6 +29,8 @@ A report on the day of the event has a delay of 0.
   It is an error if it leaves out more than 0.1% of the delay; what it does leave out is lost, so those events are not reported.
   By default it is the longest the distribution allows, or the day by which 99.9% of events are reported.
   Give it when the parameters of the delay are estimated, so that the number of days does not change with them.
+  A sampler can then try a delay that is too long for it, which stops the fit with this error.
+  To avoid that, give the delay as `truncated(delay; upper = max_delay)`, which says that no delay is longer than this.
 
 # Returns
 A [`ReportingDelays.DelayByDay`](@ref).
@@ -126,16 +128,6 @@ function _with_week(p, effects, days)
     )
     dates = _report_dates(p, days)
     return _with_effects(p, [effects[dayofweek(s)] for s in dates], days)
-end
-
-function _check_same_days(delay::DelayByDay, days)
-    days == delay.days || throw(
-        ArgumentError(
-            "this delay is for events from $(first(delay.days)) to " *
-                "$(last(delay.days)), so leave out `days`"
-        )
-    )
-    return nothing
 end
 
 # Every date an event on one of `days` can be reported on.

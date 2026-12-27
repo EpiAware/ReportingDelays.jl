@@ -31,5 +31,6 @@ Reports build up over the first days, as cases before the first day are not coun
 
 - [Fewer reports at weekends](@ref weekend) compares a weekend effect with simulated reports and adds a public holiday.
 - [A delay that changed on a date](@ref changed) switches to faster reporting part of the way through.
+- [Counts published once a week](@ref batch) holds reports for a weekly release, with one week skipped.
 - Full interface: [Public API](@ref public-api).
 - Problems and questions: open an issue on the [GitHub repository](https://github.com/EpiAware/ReportingDelays.jl).

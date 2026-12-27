@@ -177,3 +177,16 @@ end
     @test expected(never, cases) == zeros(length(days))
     @test_throws "no event on day 1" weekday_effect(never, weekend)
 end
+
+@testitem "A truncated delay fits any max_delay" setup = [Effects] begin
+    # A value a sampler can try, with a quarter of the delay past 20 days.
+    long = LogNormal(2.5, 0.8)
+    @test_throws "max_delay" weekday_effect(
+        long, weekend; days, max_delay = 20
+    )
+    delay = weekday_effect(
+        truncated(long; upper = 20), weekend; days, max_delay = 20
+    )
+    @test size(delay.chances, 1) == 21
+    @test all(≈(1), sum(delay.chances; dims = 1))
+end

@@ -53,7 +53,7 @@ function changed_on(
         )
     )
     ps = map((before, map(last, all_changes)...)) do delay
-        _changing_masses(delay, max_delay, days)
+        _day_masses(delay, max_delay, days)
     end
     rows = maximum(p -> size(p, 1), ps)
     # The days each delay is for: from its own date until the next.
@@ -75,17 +75,3 @@ function changed_on(before, changes...; days, max_delay = nothing)
         )
     )
 end
-
-_changing_masses(delay, max_delay, days) = _masses(delay, max_delay)
-# A vector has its own length.
-_changing_masses(p::AbstractVector, max_delay, days) = _masses(p, nothing)
-function _changing_masses(delay::DelayByDay, max_delay, days)
-    _check_same_days(delay, days)
-    return delay.chances
-end
-
-# The chance of a report in row `d` for the event on day `t`, zero past the end
-# of a delay shorter than the others.
-_chance(p, d, t) = d <= size(p, 1) ? _at(p, d, t) : zero(eltype(p))
-_at(p::AbstractVector, d, t) = p[d]
-_at(p::AbstractMatrix, d, t) = p[d, t]

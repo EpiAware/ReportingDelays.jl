@@ -11,7 +11,7 @@
 # (`TUTORIAL_STUBS`, `FORCE_STUB_TUTORIALS`, `TUTORIAL_ENVIRONMENTS`) uses the
 # same relative path. Light tutorials emit `@example` blocks Documenter runs
 # in-process; keep cheap tutorials here.
-const LIGHT_TUTORIALS = String["weekend.jl", "changed.jl"]
+const LIGHT_TUTORIALS = String["weekend.jl", "changed.jl", "batch.jl"]
 
 # Heavy tutorials (live MCMC fits, multi-backend AD, plotting) each run once
 # in a fresh subprocess so native/memory state cannot accumulate. The
@@ -160,7 +160,9 @@ const LINKCHECK_IGNORE = Regex[]
 
 # README -> index.md link rewrites: `from => to` pairs applied line by line,
 # e.g. rewriting an absolute docs URL to an in-site `@ref`.
-const INDEX_REWRITES = Pair{String, String}[]
+const INDEX_REWRITES = Pair{String, String}[
+    "https://reportingdelays.epiaware.org/dev/tutorials/" => "@ref tutorials",
+]
 
 # Whether README ```julia blocks become runnable `@example readme` blocks on
 # the home page. Keep `true` for real, runnable examples; set `false` when
@@ -222,6 +224,7 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 const TUTORIALS = Pair{String, Any}[
     "Fewer reports at weekends" => "weekend.md",
     "A delay that changed on a date" => "changed.md",
+    "Counts published once a week" => "batch.md",
 ]
 
 # How-to guides: task pages and the FAQ, under `docs/src/how-to/`.

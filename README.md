@@ -14,7 +14,7 @@ Reporting delays that change with the date, built from Distributions.jl distribu
 
 ## Why ReportingDelays?
 
-- Say that fewer cases are reported at weekends, on a public holiday, or that delays changed on a date, in one line.
+- Say that fewer cases are reported at weekends, on a public holiday, that delays changed on a date, or that counts come out once a week, in one line.
 - Start from any delay: a Distributions.jl distribution in days, or the chance of a report on each day.
 - Get the reports to expect on each day from the number of cases, with one function, `expected`.
 - Estimate the delay and the effects together, as gradients work with the main automatic differentiation packages.
@@ -74,7 +74,7 @@ draw(
 ```
 
 `report_date_effect` does the same for single dates, and takes a function of the date or a number for each one.
-`changed_on` switches to another delay from a date.
+`changed_on` switches to another delay from a date, and `weekly_batch` holds reports until the next weekly release.
 The [tutorials](https://reportingdelays.epiaware.org/dev/tutorials/) show each of them.
 
 ## Related packages
