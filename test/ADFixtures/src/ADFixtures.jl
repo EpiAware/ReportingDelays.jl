@@ -98,10 +98,13 @@ function _one_by_one(θ, delays)
         LogNormal(θ[1], exp(θ[2])), _week(θ[3], θ[4]);
         days = DAYS, max_delay = 25
     )
-    return sum(
-        t -> logpdf(delay_on(delay, DAYS[t]), Int(delays[t])),
-        eachindex(delays)
-    )
+    # A loop, as strict Enzyme rejects a function that holds the fixed list next
+    # to the fitted delay.
+    total = zero(eltype(θ))
+    for t in eachindex(delays)
+        total += logpdf(delay_on(delay, DAYS[t]), Int(delays[t]))
+    end
+    return total
 end
 
 # A weekend effect on when reports are made, then a weekly release.
