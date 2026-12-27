@@ -14,7 +14,7 @@ import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using Dates: Date, Day
 using Distributions: LogNormal
 using ModifiedDistributions: thin
-using ReportingDelays: expected, report_date_effect, weekday_effect
+using ReportingDelays: changed_on, expected, report_date_effect, weekday_effect
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
@@ -60,6 +60,16 @@ function _by_date(θ, cases)
     return _score(expected(delay, exp.(cases)))
 end
 
+# A change from one fitted delay to a shorter one, then a weekend effect.
+function _changed(θ, cases)
+    delay = changed_on(
+        LogNormal(θ[1], exp(θ[2])), HOLIDAY => _chances(θ[3:4]);
+        days = DAYS, max_delay = 25
+    )
+    weekly = weekday_effect(delay, _week(θ[5], θ[6]))
+    return _score(expected(weekly, exp.(cases)))
+end
+
 # Everything a model can estimate: the delay, the share reported, the weekend
 # and holiday effects and the cases on each day.
 function _everything(θ)
@@ -95,6 +105,10 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
                 [0.2, 0.5, -0.3, -1.0, -0.5], (Constant(cases),),
             ),
             ("effect for each date", _by_date, by_date, (Constant(cases),)),
+            (
+                "change on a date and weekend effect", _changed,
+                [1.0, -0.7, 0.2, 0.5, -1.0, -0.5], (Constant(cases),),
+            ),
             ("every parameter at once", _everything, everything, ()),
         )
         push!(

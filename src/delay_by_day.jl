@@ -4,7 +4,7 @@ A reporting delay that depends on the day of the event.
 Column ``t`` of `chances` is the delay of events on `days[t]`, with the chance of a report ``d`` days later in row ``d + 1``.
 It is the matrix `ModifiedDistributions.apply_hazard_effects` returns, and `Convolution(delay)` hands the same matrix to ComposableRecurrences as `TimeVarying(delay.chances, Primary())`.
 
-Build one with [`report_date_effect`](@ref) or [`weekday_effect`](@ref), and use it with [`expected`](@ref).
+Build one with [`report_date_effect`](@ref), [`weekday_effect`](@ref) or [`changed_on`](@ref), and use it with [`expected`](@ref).
 It prints as the call that built it, which it keeps in `builder` and `args`.
 
 `DelayByDay(days, chances)` makes one from your own matrix, for a pattern this package does not have.
@@ -60,6 +60,11 @@ function Base.show(io::IO, d::DelayByDay)
 end
 
 _show_arg(io, a) = show(io, a)
+function _show_arg(io, a::Pair{Date})
+    print(io, first(a))
+    print(io, " => ")
+    return _show_arg(io, last(a))
+end
 function _show_arg(io, f::Function)
     name = string(nameof(f))
     return print(io, startswith(name, '#') ? "<function>" : name)

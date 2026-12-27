@@ -31,12 +31,13 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
 # docstrings are defined (see src/docstrings.jl).
 include("docstrings.jl")
 
-export expected, report_date_effect, weekday_effect
+export changed_on, expected, report_date_effect, weekday_effect
 public DelayByDay
 
 include("masses.jl")
 include("delay_by_day.jl")
 include("effects.jl")
+include("changed_on.jl")
 include("expected.jl")
 include("precompile.jl")
 
