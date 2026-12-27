@@ -21,7 +21,6 @@ module ReportingDelays
 using CensoredDistributions: CensoredDistributions
 import ComposableRecurrences: Convolution
 using ComposableRecurrences: Primary, TimeVarying, delay_lags, delay_masses
-using ConvolvedDistributions: occurrence_probability
 using Dates: Date, Day, dayofweek
 using ModifiedDistributions: apply_hazard_effects
 using PrecompileTools: @compile_workload, @setup_workload
