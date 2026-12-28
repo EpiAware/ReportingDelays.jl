@@ -26,6 +26,7 @@ function expected_reports(cases, saturday, sunday)
     )
     return Convolution(delay)(cases; start = 14)
 end
+nothing #hide
 
 # The delay before the weekend effects is held fixed.
 # Counts by day of report say little about it on their own, so it comes from
@@ -53,7 +54,10 @@ nothing #hide
 # `@track` keeps the cases and the expected reports of each draw.
 
 function walk(start, sd, steps)
-    return exp.(simulate(RandomWalk(), (; σ = sd), steps; history = [start]))
+    log_cases = simulate(
+        RandomWalk(), (; σ = sd), steps; history = [start]
+    )
+    return exp.(log_cases)
 end
 
 @wren function counts_model(reports, n)
@@ -65,7 +69,8 @@ end
     overdispersion ~ LogNormal(-3, 1)
     @track cases = walk(start, sd, steps)
     @track expected = expected_reports(cases, saturday, sunday)
-    @addloglikelihood sum(logpdf.(counts.(expected, overdispersion), reports))
+    laws = counts.(expected, overdispersion)
+    @addloglikelihood sum(logpdf.(laws, reports))
 end
 
 chain = Wren.nuts(
@@ -92,10 +97,10 @@ draws = [
 ]
 draw(
     data(band(reported, draws)) * ribbon +
-        data((day = reported, reports = reports)) * mapping(:day, :reports) *
-        visual(Scatter);
+        data((day = reported, reports = reports)) *
+        mapping(:day, :reports) * visual(Scatter);
     axis = (xlabel = "Day of the report", ylabel = "Reports"),
-    figure = (figure_padding = 30,)
+    figure = (figure_padding = 40,)
 )
 
 # The points are the data and the band holds 90% of the counts drawn from the fit.
@@ -108,7 +113,7 @@ draw(
         data((day = days, cases = true_cases)) * mapping(:day, :cases) *
         visual(Lines, linestyle = :dash);
     axis = (xlabel = "Day of the case", ylabel = "Cases"),
-    figure = (figure_padding = 30,)
+    figure = (figure_padding = 40,)
 )
 
 # The band is the fit and the dashed line is the truth.
