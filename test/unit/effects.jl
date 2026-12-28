@@ -145,7 +145,7 @@ end
         base, zeros(3); days
     )
     @test_throws "function of the date" report_date_effect(base, 0.3; days)
-    @test_throws "is reported" weekday_effect(thin(ln, 0.0), weekend; days)
+    @test_throws "sum to zero" weekday_effect(thin(ln, 0.0), weekend; days)
     delay = weekday_effect(base, weekend; days)
     @test_throws "leave out `days`" weekday_effect(
         delay, weekend; days = days[2:end]
@@ -165,7 +165,7 @@ end
     @test_throws "at most 1" DelayByDay(days, ones(2, length(days)))
     never = DelayByDay(days, zeros(2, length(days)))
     @test Convolution(never)(cases) == zeros(length(days))
-    @test_throws "no case on day 1" weekday_effect(never, weekend)
+    @test_throws "sum to zero" weekday_effect(never, weekend)
 end
 
 @testitem "A truncated delay fits any max_delay" setup = [Effects] begin

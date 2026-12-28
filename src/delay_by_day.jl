@@ -2,7 +2,7 @@
 A reporting delay that depends on the day of the case.
 
 Column ``t`` of `chances` is the delay of cases on `days[t]`, with the chance of a report ``d`` days later in row ``d + 1``.
-It is the matrix `ModifiedDistributions.apply_hazard_effects` returns.
+It is the matrix `ModifiedDistributions.apply_date_effects` returns.
 
 [`report_date_effect`](@ref), [`weekday_effect`](@ref), [`changed_on`](@ref) and [`weekly_batch`](@ref) build one, and take one to add another pattern.
 `Convolution(delay)(cases)` gives the reports to expect on each day, and [`delay_on`](@ref) the delay of one day.
