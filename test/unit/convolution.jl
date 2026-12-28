@@ -77,6 +77,11 @@ end
     days = Date(2026, 3, 2):Day(1):Date(2026, 3, 8)
     delay = weekday_effect([0.5, 0.5], zeros(7); days)
     @test_throws DimensionMismatch Convolution(delay)(ones(9))
+    # Cases for the last days alone would be read as the first days.
+    @test_throws "stop" Convolution(delay)(ones(5))
+    @test_throws "stop" Convolution(delay)(ones(2, 5))
+    @test_throws "stop" Convolution(delay)(ones(5); start = 3)
+    @test Convolution(delay)(ones(5); stop = 5) ≈ [0.5, 1, 1, 1, 1]
     @test_throws "inside x, not as history" Convolution(delay)(
         ones(7); history = ones(2)
     )
