@@ -30,10 +30,16 @@ Reports dip every weekend and catch up on Mondays, though cases are the same eve
 
 ## Where to go next
 
-- [Fewer reports at weekends](@ref weekend) shows a weekend effect on a wave of cases and adds a public holiday.
+With daily counts, start with [fewer reports at weekends](@ref weekend), which shows a weekend effect on a wave of cases and adds a public holiday.
+With a row for each person, read that first and then go to [fitting a delay to a line list](@ref linelist), which estimates a delay and its weekend effects while reports are still coming in.
+
+The other pages each show one pattern, in any order:
+
 - [A delay that changed on a date](@ref changed) switches to faster reporting part of the way through.
 - [Counts published once a week](@ref batch) holds reports for a weekly release, with one week skipped.
 - [Reports that are later withdrawn](@ref withdrawn) works out the reports added and removed on each day.
-- [Fitting a delay to a line list](@ref linelist) estimates a delay and its weekend effects while reports are still coming in.
+
+For more:
+
 - Full interface: [Public API](@ref public-api).
 - Problems and questions: open an issue on the [GitHub repository](https://github.com/EpiAware/ReportingDelays.jl).

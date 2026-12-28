@@ -82,6 +82,8 @@ end
 # `with_priors` gives the delay its priors, and `to_wren` makes it a part of a
 # Wren model.
 # The weekend effects are drawn beside it.
+# `init` makes Wren try starting values until the data are possible under them, as
+# a first draw can be a delay too short for the longest ones seen.
 
 prior = with_priors(
     LogNormal(1.0, 0.5); mu = Normal(1.0, 0.5), sigma = LogNormal(-0.7, 0.3)
@@ -147,8 +149,8 @@ draw(
 
 # ## Without the cut
 #
-# Leaving the cut out treats the people missing from the last days as if there
-# were none.
+# Without the cut, the score takes the line list to be complete, though many
+# people from the last days are missing.
 
 function uncut_score(delay, by_day)
     return sum(by_day) do (day, delays)
