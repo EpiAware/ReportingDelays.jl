@@ -225,10 +225,10 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # relative path (`"getting-started/first-fit.jl"`).
 const TUTORIALS = Pair{String, Any}[
     "Fewer reports at weekends" => "weekend.md",
+    "Fitting a delay to a line list" => "linelist.md",
     "A delay that changed on a date" => "changed.md",
     "Counts published once a week" => "batch.md",
     "Reports that are later withdrawn" => "withdrawn.md",
-    "Fitting a delay to a line list" => "linelist.md",
 ]
 
 # How-to guides: task pages and the FAQ, under `docs/src/how-to/`.

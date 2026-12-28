@@ -32,10 +32,10 @@ pages = [
     "Tutorials" => [
         "Overview" => "tutorials/index.md",
         "Fewer reports at weekends" => "tutorials/weekend.md",
+        "Fitting a delay to a line list" => "tutorials/linelist.md",
         "A delay that changed on a date" => "tutorials/changed.md",
         "Counts published once a week" => "tutorials/batch.md",
         "Reports that are later withdrawn" => "tutorials/withdrawn.md",
-        "Fitting a delay to a line list" => "tutorials/linelist.md",
     ],
     "Reference" => [
         "Public API" => "lib/public.md",

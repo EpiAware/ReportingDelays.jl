@@ -33,10 +33,11 @@ delay = by_weekday(law, -1.0, -1.5)
 # share reported, as everyone in a line list has been reported.
 
 rng = Xoshiro(1)
+numbers = [round(Int, 10 * 1.07^t) for t in 1:length(days)]
 people = DataFrame(
     [
         (case = day, delay = rand(rng, get_dist(delay_on(delay, day))))
-            for (t, day) in enumerate(days) for _ in 1:round(Int, 10 * 1.07^t)
+            for (day, n) in zip(days, numbers) for _ in 1:n
     ]
 )
 line_list = @rsubset(people, :case + Day(:delay) <= last(days));
@@ -64,6 +65,7 @@ draw(
 # each person.
 # It is cut at the number of days so far, as no longer delay could have been
 # seen.
+# This is what corrects for right truncation.
 
 by_day = [
     (g.case[1], g.delay) for g in groupby(line_list, :case)
@@ -76,15 +78,19 @@ function cut_score(delay, by_day)
         sum(x -> logpdf(seen, x), delays)
     end
 end
+nothing #hide
 
 # ## Fit the delay and the effects together
 #
 # `with_priors` gives the delay its priors, and `to_wren` makes it a part of a
 # Wren model.
 # The weekend effects are drawn beside it.
+# `init` makes Wren try starting values until the data are possible under them, as
+# a first draw can be a delay too short for the longest ones seen.
 
 prior = with_priors(
-    LogNormal(1.0, 0.5); mu = Normal(1.0, 0.5), sigma = LogNormal(-0.7, 0.3)
+    LogNormal(1.0, 0.5);
+    mu = Normal(1.0, 0.5), sigma = LogNormal(-0.7, 0.3)
 )
 
 @wren function weekend_model(part, by_day, score)
@@ -95,9 +101,9 @@ prior = with_priors(
 end
 
 function fit(score)
+    model = weekend_model(to_wren(prior), by_day, score)
     return Wren.nuts(
-        Xoshiro(1), weekend_model(to_wren(prior), by_day, score), 500, 1;
-        init = Xoshiro(2), progress = false
+        Xoshiro(1), model, 500, 1; init = Xoshiro(2), progress = false
     )
 end
 chain = fit(cut_score);
@@ -116,13 +122,17 @@ function band(chain, name)
         upper = quantile.(eachrow(at), 0.95)
     )
 end
-true_delay = data((t = ts, density = pdf.(law, ts))) * mapping(:t, :density) *
-    visual(Lines, linestyle = :dash)
+true_delay = data((t = ts, density = pdf.(law, ts))) *
+    mapping(:t, :density) * visual(Lines, linestyle = :dash)
+axis = (
+    xlabel = "Delay without the weekend effects (days)",
+    ylabel = "Density",
+)
 
 draw(
     data(band(chain, "Fitted")) * mapping(:t, :lower, :upper) *
         visual(Band, alpha = 0.5) + true_delay;
-    axis = (xlabel = "Delay without the weekend effects (days)", ylabel = "Density")
+    axis
 )
 
 # The band holds 90% of the draws, and the dashed line is the delay the line
@@ -136,7 +146,8 @@ draws = vcat(
 )
 used = (day = ["Saturday", "Sunday"], effect = [-1.0, -1.5])
 draw(
-    data(draws) * mapping(:day, :effect) * visual(Violin) +
+    data(draws) * mapping(:day, :effect) *
+        visual(Violin, color = :grey80) +
         data(used) * mapping(:day, :effect) *
         visual(Scatter, color = :black, markersize = 14);
     axis = (xlabel = "", ylabel = "Effect on the logit scale")
@@ -147,8 +158,8 @@ draw(
 
 # ## Without the cut
 #
-# Leaving the cut out treats the people missing from the last days as if there
-# were none.
+# Without the cut, the score takes the line list to be complete, though many
+# people from the last days are missing.
 
 function uncut_score(delay, by_day)
     return sum(by_day) do (day, delays)
@@ -156,13 +167,14 @@ function uncut_score(delay, by_day)
         sum(x -> logpdf(law, x), delays)
     end
 end
-uncut = fit(uncut_score);
+uncut = fit(uncut_score)
 
+both = vcat(band(chain, "Cut at the last day"), band(uncut, "Not cut"))
 draw(
-    data(vcat(band(chain, "Cut at the last day"), band(uncut, "Not cut"))) *
+    data(both) *
         mapping(:t, :lower, :upper; color = :fit => "Fit") *
         visual(Band, alpha = 0.5) + true_delay;
-    axis = (xlabel = "Delay without the weekend effects (days)", ylabel = "Density"),
+    axis,
     legend = (position = :bottom,)
 )
 
