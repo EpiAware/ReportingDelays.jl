@@ -125,7 +125,8 @@ end
 true_delay = data((t = ts, density = pdf.(law, ts))) *
     mapping(:t, :density) * visual(Lines, linestyle = :dash)
 axis = (
-    xlabel = "Delay without the weekend effects (days)", ylabel = "Density",
+    xlabel = "Delay without the weekend effects (days)",
+    ylabel = "Density",
 )
 
 draw(
@@ -145,7 +146,8 @@ draws = vcat(
 )
 used = (day = ["Saturday", "Sunday"], effect = [-1.0, -1.5])
 draw(
-    data(draws) * mapping(:day, :effect) * visual(Violin, color = :grey80) +
+    data(draws) * mapping(:day, :effect) *
+        visual(Violin, color = :grey80) +
         data(used) * mapping(:day, :effect) *
         visual(Scatter, color = :black, markersize = 14);
     axis = (xlabel = "", ylabel = "Effect on the logit scale")
