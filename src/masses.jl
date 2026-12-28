@@ -29,8 +29,7 @@ function _masses(delay::DelayByDay, max_delay)
                 "$(size(delay.chances, 1) - 1) days, so leave out `max_delay`"
         )
     )
-    # A copy, as for a vector.
-    return copy(delay.chances)
+    return delay.chances
 end
 
 # The dates of the cases: a delay by day has its own.
