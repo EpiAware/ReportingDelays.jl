@@ -46,3 +46,20 @@ end
     @inferred thin(delay, 0.6)
     @inferred thin(delay, shares)
 end
+
+@testitem "Values at a limit keep their gradient" setup = [Shares] begin
+    using ForwardDiff: ForwardDiff
+    total(delay) = sum(Convolution(delay)(cases))
+    # The exact share is a limit, and so is a chance of zero.
+    for s in (0.0, 1.0)
+        @test ForwardDiff.derivative(s -> total(thin(delay, s)), s) ≈
+            total(delay)
+    end
+    @test ForwardDiff.derivative(0.0) do q
+        delay = changed_on([1 - q, q], days[4] => [0.5, 0.5]; days)
+        Convolution(delay)(cases)[1]
+    end ≈ -cases[1]
+    @test ForwardDiff.derivative(1.0) do s
+        pdf(delay_on(thin(delay, s), days[4]), 2)
+    end ≈ pdf(delay_on(delay, days[4]), 2)
+end

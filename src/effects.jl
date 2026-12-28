@@ -211,7 +211,7 @@ end
 
 # With no chance left on a day the shape of its delay is gone.
 function _check_reported(p, days)
-    t = findfirst(t -> all(iszero, view(p, :, t)), axes(p, 2))
+    t = findfirst(t -> all(iszero ∘ primal, view(p, :, t)), axes(p, 2))
     t === nothing || throw(
         ArgumentError(
             "no case on $(days[t]) is reported, so an effect has nothing to " *

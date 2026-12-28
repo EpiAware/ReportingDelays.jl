@@ -23,6 +23,7 @@ import ComposableRecurrences: Convolution
 using ComposableRecurrences: Primary, TimeVarying, delay_lags, delay_masses
 using Dates: Date, Day, dayofweek
 using Distributions: DiscreteNonParametric
+using EpiAwareADTools: primal
 import ModifiedDistributions: thin
 using ModifiedDistributions: apply_date_effects
 using PrecompileTools: @compile_workload, @setup_workload

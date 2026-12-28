@@ -74,7 +74,8 @@ function thin(delay::DelayByDay, share::Function)
 end
 
 function _check_share(share)
-    0 <= share <= 1 || throw(
+    # By value, as a share of exactly one can still have a derivative.
+    0 <= primal(share) <= 1 || throw(
         ArgumentError("a share of cases is from 0 to 1; got $share")
     )
     return nothing
