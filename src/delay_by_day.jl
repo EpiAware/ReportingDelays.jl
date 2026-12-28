@@ -112,9 +112,11 @@ julia> round.(Convolution(delay)(fill(100, 6); start = 3))
 # See also
 - [`delay_on`](@ref): the delay of the cases on one day.
 """
-function Convolution(delay::DelayByDay)
-    return Convolution(TimeVarying(delay.chances, Primary()))
-end
+Convolution(delay::DelayByDay) = _convolution(delay.chances)
+
+# Chances that every day shares, or a column of them for each day.
+_convolution(p::AbstractVector) = Convolution(p)
+_convolution(p::AbstractMatrix) = Convolution(TimeVarying(p, Primary()))
 
 @doc raw"""
 The delay of cases on one date, as a distribution over 0, 1, 2, ... days.

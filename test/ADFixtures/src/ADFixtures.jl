@@ -12,10 +12,10 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using Dates: Date, Day, Thursday, dayofweek
-using Distributions: LogNormal, logpdf
+using Distributions: LogNormal, logpdf, truncated
 using ModifiedDistributions: thin
 using ReportingDelays: Convolution, changed_on, delay_on, report_date_effect,
-    released_on, weekday_effect
+    released_on, reported_by, weekday_effect
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
@@ -130,6 +130,18 @@ function _open_days(θ, cases)
     return _score(Convolution(released_on(delay, open))(exp.(cases)))
 end
 
+# Counts by day of the case that are still filling in, seen on two dates, for a
+# delay that is the same every day and one that is not.
+function _filling_in(θ, cases)
+    delay = truncated(LogNormal(θ[1], exp(θ[2])); upper = 25)
+    weekly = weekday_effect(
+        delay, _week(θ[3], θ[4]); days = DAYS, max_delay = 25
+    )
+    now = reported_by(delay, last(DAYS); days = DAYS, max_delay = 25)
+    before = reported_by(weekly, last(DAYS) - Day(4))
+    return _score(exp.(cases) .* now) + _score(exp.(cases) .* before)
+end
+
 # A share reported that changes over the days, before a weekend effect.
 function _shares(θ, cases)
     delay = changed_on(
@@ -198,6 +210,10 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             ),
             (
                 "open days", _open_days, [1.0, -0.7, -1.0, -0.5],
+                (Constant(cases),),
+            ),
+            (
+                "counts filling in", _filling_in, [1.0, -0.7, -1.0, -0.5],
                 (Constant(cases),),
             ),
             (

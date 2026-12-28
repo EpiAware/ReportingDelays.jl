@@ -120,3 +120,31 @@ draw(
 # The weekend pattern is gone, as it came from the reporting.
 # The band widens over the last days, as most of those cases have not been
 # reported yet.
+
+# ## Counts by day of the case
+#
+# Some data count each case on its own day and not on the day of its report.
+# The last days of such counts are still filling in.
+# `reported_by` gives the share of each day's cases reported by a date, and the
+# cases times that share are the counts to expect so far.
+
+today = last(days)
+delay = weekday_effect(LogNormal(1.0, 0.5), [0, 0, 0, 0, 0, -1.0, -1.5]; days)
+known = reported_by(delay, today)
+so_far = rand.(Xoshiro(2), Poisson.(true_cases .* known))
+
+lines = vcat(
+    DataFrame(day = days, cases = true_cases, name = "In the end"),
+    DataFrame(day = days, cases = true_cases .* known, name = "So far")
+)
+draw(
+    data(lines) * mapping(:day, :cases; color = :name => "Expected") *
+        visual(Lines, linewidth = 2) +
+        data((day = days, cases = so_far)) * mapping(:day, :cases) *
+        visual(Scatter);
+    axis = (xlabel = "Day of the case", ylabel = "Cases"),
+    figure = (figure_padding = 40,), legend = (position = :bottom,)
+)
+
+# The points are the counts so far, and they fall away faster than the cases.
+# A model that multiplies its cases by `known` is compared with them fairly.

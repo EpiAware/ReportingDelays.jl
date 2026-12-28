@@ -62,7 +62,7 @@ end
     using DifferentiationInterface: Constant, gradient
     using ForwardDiff: ForwardDiff
     using ReportingDelays: Convolution, DelayByDay, changed_on,
-        released_on, report_date_effect, thin, weekday_effect
+        released_on, report_date_effect, reported_by, thin, weekday_effect
 
     const DAYS = Date(2026, 1, 5):Day(1):Date(2026, 1, 25)
     const OPEN = filter(date -> dayofweek(date) <= 5, DAYS)
@@ -112,6 +112,12 @@ end
             thin(weekday_effect(p, week(θ); days = DAYS), SHARES), x
         ),
         (θ, p, w, x) -> reports(weekday_effect(WHOLE, week(θ)), x),
+        (θ, p, w, x) -> score(
+            exp(θ[1]) .* x .* reported_by(p, CHANGE; days = DAYS)
+        ),
+        (θ, p, w, x) -> score(
+            x .* reported_by(weekday_effect(p, week(θ); days = DAYS), CHANGE)
+        ),
         (θ, p, w, x) -> reports(changed_on(WHOLE, CHANGE => fitted(θ)), x),
     )
 
