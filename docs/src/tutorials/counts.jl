@@ -6,6 +6,7 @@
 
 using ReportingDelays, Distributions, Dates, LinearAlgebra, Random
 using ComposableTimeSeries: RandomWalk, simulate
+using ReparameterisedDistributions: reparameterise
 using Wren, VarNames, Enzyme
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 
@@ -31,13 +32,12 @@ end
 # elsewhere, such as [a line list](@ref linelist).
 #
 # The counts vary more than a Poisson, by an amount set by `overdispersion`.
-# `check_args = false` lets the sampler reject a step where cases are too large
-# for the computer, instead of stopping with an error.
+# With `check_args = false`, a step of the sampler to cases too large for the
+# computer is rejected instead of stopping the fit with an error.
 
-function counts(expected, overdispersion)
-    size = 1 / overdispersion
-    return NegativeBinomial(
-        size, size / (size + expected); check_args = false
+function counts(mean, overdispersion)
+    return reparameterise(
+        NegativeBinomial; mean, overdispersion, check_args = false
     )
 end
 
