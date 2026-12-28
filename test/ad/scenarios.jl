@@ -66,6 +66,8 @@ end
 
     const DAYS = Date(2026, 1, 5):Day(1):Date(2026, 1, 25)
     const OPEN = filter(date -> dayofweek(date) <= 5, DAYS)
+    # A weekend is still filling in, so both of its effects change the share.
+    const SUNDAY = Date(2026, 1, 18)
     const CHANGE = Date(2026, 1, 14)
     const FIXED = [0.2, 0.5, 0.3]
     const WEEK = [0.0, 0.0, 0.0, 0.0, 0.0, -1.0, -1.0]
@@ -113,10 +115,10 @@ end
         ),
         (θ, p, w, x) -> reports(weekday_effect(WHOLE, week(θ)), x),
         (θ, p, w, x) -> score(
-            exp(θ[1]) .* x .* reported_by(p, CHANGE; days = DAYS)
+            exp(θ[1]) .* x .* reported_by(p, SUNDAY; days = DAYS)
         ),
         (θ, p, w, x) -> score(
-            x .* reported_by(weekday_effect(p, week(θ); days = DAYS), CHANGE)
+            x .* reported_by(weekday_effect(p, week(θ); days = DAYS), SUNDAY)
         ),
         (θ, p, w, x) -> reports(changed_on(WHOLE, CHANGE => fitted(θ)), x),
     )

@@ -12,7 +12,8 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using Dates: Date, Day, Thursday, dayofweek
-using Distributions: LogNormal, logpdf, truncated
+using Distributions: LogNormal, logpdf
+using EpiAwareADTools: truncated_ad_safe
 using ModifiedDistributions: thin
 using ReportingDelays: Convolution, changed_on, delay_on, report_date_effect,
     released_on, reported_by, weekday_effect
@@ -133,7 +134,8 @@ end
 # Counts by day of the case that are still filling in, seen on two dates, for a
 # delay that is the same every day and one that is not.
 function _filling_in(θ, cases)
-    delay = truncated(LogNormal(θ[1], exp(θ[2])); upper = 25)
+    # A compiled tape needs this form of `truncated` far from where it was made.
+    delay = truncated_ad_safe(LogNormal(θ[1], exp(θ[2])); upper = 25)
     weekly = weekday_effect(
         delay, _week(θ[3], θ[4]); days = DAYS, max_delay = 25
     )
