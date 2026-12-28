@@ -15,7 +15,7 @@ An effect of `-Inf` closes a date.
 A closed date has no reports, and what it held is put off to the next day that the delay covers.
 On the last day the delay covers there is nowhere to put reports off to, so they are made then, closed or not.
 A longer `max_delay`, or zeros at the end of a delay given as a vector, gives them somewhere to go.
-This is the model of [epinowcast](https://package.epinowcast.org/), worked out by `ModifiedDistributions.apply_hazard_effects`.
+This is the model of [epinowcast](https://package.epinowcast.org/), worked out by `ModifiedDistributions.apply_date_effects`.
 
 A case and its report are taken to be known to the day, with the case equally likely at any time in its day.
 A report on the day of the case has a delay of 0.
