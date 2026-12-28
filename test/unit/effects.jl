@@ -230,3 +230,14 @@ end
     @test size(changed_on(weekly, day => weekly).chances) == (6, 1)
     @test size(weekly_batch(weekly; released = Thursday).chances, 2) == 1
 end
+
+@testitem "A weekday effect repeats every week" setup = [Effects] begin
+    effect(date) = weekend[dayofweek(date)]
+    # From any day of the week, for less than a week and for many.
+    for start in 0:6, n in (1, 3, 7, 8, 30)
+        some = (first(days) + Day(start)) .+ Day.(0:(n - 1))
+        weekly = weekday_effect(base, weekend; days = some)
+        by_date = report_date_effect(base, effect; days = some)
+        @test weekly.chances ≈ by_date.chances
+    end
+end
