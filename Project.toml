@@ -1,7 +1,7 @@
 name = "ReportingDelays"
 uuid = "e2c3d0ec-c838-4b86-b1d0-6d9b2665b5fe"
 license = "MIT"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Sam Abbott", "EpiAware contributors"]
 
 [workspace]
