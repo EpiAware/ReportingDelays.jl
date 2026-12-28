@@ -8,6 +8,10 @@
 using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 
+# Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics,
+# CairoMakie and DataFramesMeta for the plots.
+# [Set up](@ref setup) shows how to get them.
+
 # ## Two delays and a date
 #
 # Until 26 January the median delay is 4.5 days, and from then on it is 1.6 days.

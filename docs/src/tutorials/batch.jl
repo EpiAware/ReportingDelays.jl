@@ -6,6 +6,10 @@
 using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 
+# Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics,
+# CairoMakie and DataFramesMeta for the plots.
+# [Set up](@ref setup) shows how to get them.
+
 # ## From a report to its release
 #
 # Reports are made after a median of 2.7 days, with fewer at weekends, and wait

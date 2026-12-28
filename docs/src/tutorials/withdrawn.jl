@@ -9,6 +9,10 @@
 using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 
+# Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics,
+# CairoMakie and DataFramesMeta for the plots.
+# [Set up](@ref setup) shows how to get them.
+
 # ## Cases, a delay and the errors
 #
 # Cases rise and fall over ten weeks, and are reported with a weekend effect.

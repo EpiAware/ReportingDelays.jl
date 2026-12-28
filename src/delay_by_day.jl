@@ -114,7 +114,9 @@ julia> round.(Convolution(delay)(fill(100, 6); start = 3))
 """
 Convolution(delay::DelayByDay) = _convolution(delay.chances)
 
-# Chances that every day shares, or a column of them for each day.
+@doc raw"""
+Chances that every day shares, or a column of them for each day.
+"""
 _convolution(p::AbstractVector) = Convolution(p)
 _convolution(p::AbstractMatrix) = Convolution(TimeVarying(p, Primary()))
 

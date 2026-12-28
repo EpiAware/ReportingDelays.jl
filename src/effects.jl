@@ -167,8 +167,9 @@ function weekday_effect(
     )
 end
 
-# Where the days share a delay it only differs by the day of the week, so the
-# first seven days are worked out and repeated.
+@doc raw"""
+Where the days share a delay it only differs by the day of the week, so the first seven days are worked out and repeated.
+"""
 function _with_week(p::AbstractVector, effect, days)
     first_week = first(days):Day(1):(first(days) + Day(6))
     chances = _with_effects(p, effect, first_week)
@@ -210,13 +211,16 @@ function _report_dates(p, days)
     return first(days):Day(1):(last(days) + Day(size(p, 1) - 1))
 end
 
-# With no chance left on a day the shape of its delay is gone.
+@doc raw"""
+With no chance left on a day the shape of its delay is gone.
+"""
 function _check_reported(p, days)
     t = findfirst(t -> all(iszero ∘ primal, view(p, :, t)), axes(p, 2))
     t === nothing || throw(
         ArgumentError(
             "no case on $(days[t]) is reported, so an effect has nothing to " *
-                "change; add the effects first, and the share reported after"
+                "change; add the effects first, and the share reported " *
+                "after, with `thin`"
         )
     )
     return nothing

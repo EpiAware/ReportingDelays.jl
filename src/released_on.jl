@@ -130,8 +130,9 @@ function released_on(
     return _delay_by_day(days, chances)
 end
 
-# The chance that a case on day `t` is published `d - 1` days later: that of a
-# report on any date since the release before.
+@doc raw"""
+The chance that a case on day `t` is published `d - 1` days later: that of a report on any date since the release before.
+"""
 function _published(p, opened, d, t)
     s = t + d - 1
     # A sum on every date, so that ReverseDiff gives every chance one type.
@@ -143,7 +144,9 @@ function _published(p, opened, d, t)
     return total
 end
 
-# The position of each open day a report can come out on.
+@doc raw"""
+The position of each open day a report can come out on.
+"""
 function _releases(open::Integer, first_day, last_report)
     1 <= open <= 7 || throw(
         ArgumentError(
@@ -177,8 +180,9 @@ function _releases(open, first_day, last_report)
     )
 end
 
-# For each position, the first report date its release publishes, and zero where
-# there is no release.
+@doc raw"""
+For each position, the first report date its release publishes, and zero where there is no release.
+"""
 function _opened(releases)
     opened = zeros(Int, last(releases))
     from = 1
@@ -189,7 +193,9 @@ function _opened(releases)
     return opened
 end
 
-# The release that publishes a report made at position `s`, or the last one.
+@doc raw"""
+The release that publishes a report made at position `s`, or the last one.
+"""
 function _last_release(releases, s)
     i = searchsortedfirst(releases, s)
     return releases[min(i, length(releases))]
