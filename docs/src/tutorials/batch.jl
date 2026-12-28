@@ -14,7 +14,7 @@ using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 
 days = Date(2026, 1, 5):Day(1):Date(2026, 2, 15)
 made = weekday_effect(LogNormal(1.0, 0.5), [0, 0, 0, 0, 0, -1, -1]; days)
-published = weekly_batch(made; released = Thursday)
+published = released_on(made, Thursday)
 
 # The delay to publication depends on the day of the case.
 
@@ -62,7 +62,7 @@ draw(
 
 thursdays = Date(2026, 1, 8):Day(7):Date(2026, 2, 12)
 releases = filter(!=(Date(2026, 1, 22)), thursdays)
-skipped = weekly_batch(made; released = releases)
+skipped = released_on(made, releases)
 
 both = vcat(
     DataFrame(
@@ -83,3 +83,24 @@ draw(
 # The release after the gap holds two weeks of reports.
 # With a list of dates, reports made after the last one are never published, so
 # list later releases as well if you need them.
+
+# ## An office that closes at weekends
+#
+# The dates can be any that reports come out on.
+# Here they are the weekdays, less a public holiday on Monday 19 January.
+
+listed = first(days):Day(1):(last(days) + Day(14))
+holiday = Date(2026, 1, 19)
+open_days = filter(d -> dayofweek(d) <= 5 && d != holiday, listed)
+office = released_on(LogNormal(1.0, 0.5), open_days; days)
+
+fortnight = Date(2026, 1, 12):Day(1):Date(2026, 1, 25)
+out = DataFrame(day = days, reports = Convolution(office)(cases))
+draw(
+    data(@subset(out, in.(:day, Ref(fortnight)))) *
+        mapping(:day, :reports) * visual(BarPlot);
+    axis = (xlabel = "Day of the report", ylabel = "Expected reports")
+)
+
+# Nothing comes out on a closed day, and what was held back comes out on the next
+# open one, so the Tuesday after the holiday has three extra days of reports.

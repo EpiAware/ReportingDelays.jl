@@ -58,13 +58,14 @@ end
 # function is run with its vectors, matrix or whole delay from outside the
 # model.
 @testsnippet FixedData begin
-    using Dates: Date, Day
+    using Dates: Date, Day, dayofweek
     using DifferentiationInterface: Constant, gradient
     using ForwardDiff: ForwardDiff
     using ReportingDelays: Convolution, DelayByDay, changed_on,
-        report_date_effect, thin, weekday_effect, weekly_batch
+        released_on, report_date_effect, thin, weekday_effect
 
     const DAYS = Date(2026, 1, 5):Day(1):Date(2026, 1, 25)
+    const OPEN = filter(date -> dayofweek(date) <= 5, DAYS)
     const CHANGE = Date(2026, 1, 14)
     const FIXED = [0.2, 0.5, 0.3]
     const WEEK = [0.0, 0.0, 0.0, 0.0, 0.0, -1.0, -1.0]
@@ -97,7 +98,10 @@ end
             changed_on(p, CHANGE => fitted(θ); days = DAYS), x
         ),
         (θ, p, w, x) -> reports(
-            weekly_batch(p; released = 4, days = DAYS), x .* exp(θ[1])
+            released_on(p, 4; days = DAYS), x .* exp(θ[1])
+        ),
+        (θ, p, w, x) -> reports(
+            released_on(weekday_effect(p, week(θ); days = DAYS), OPEN), x
         ),
         (θ, p, w, x) -> reports(
             weekday_effect(DelayByDay(DAYS, MATRIX), week(θ)), x

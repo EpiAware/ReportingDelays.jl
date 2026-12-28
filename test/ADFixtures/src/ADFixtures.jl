@@ -11,11 +11,11 @@ using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
 using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
-using Dates: Date, Day, Thursday
+using Dates: Date, Day, Thursday, dayofweek
 using Distributions: LogNormal, logpdf
 using ModifiedDistributions: thin
 using ReportingDelays: Convolution, changed_on, delay_on, report_date_effect,
-    weekday_effect, weekly_batch
+    released_on, weekday_effect
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
@@ -113,8 +113,21 @@ function _batched(θ, cases)
         LogNormal(θ[1], exp(θ[2])), _week(θ[3], θ[4]);
         days = DAYS, max_delay = 25
     )
-    delay = weekly_batch(weekly; released = Thursday)
+    delay = released_on(weekly, Thursday)
     return _score(Convolution(delay)(exp.(cases)))
+end
+
+# An office closed at weekends and on a holiday, and for good before the last
+# day, so that some reports are lost.
+function _open_days(θ, cases)
+    delay = weekday_effect(
+        LogNormal(θ[1], exp(θ[2])), _week(θ[3], θ[4]);
+        days = DAYS, max_delay = 25
+    )
+    open = filter(DAYS) do date
+        dayofweek(date) <= 5 && date != HOLIDAY && date < last(DAYS) - Day(3)
+    end
+    return _score(Convolution(released_on(delay, open))(exp.(cases)))
 end
 
 # A share reported that changes over the days, before a weekend effect.
@@ -182,6 +195,10 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             (
                 "line list by day", _one_by_one, [1.0, -0.7, -1.0, -0.5],
                 (Constant([2.0, 3.0, 1.0, 5.0, 4.0, 2.0, 3.0]),),
+            ),
+            (
+                "open days", _open_days, [1.0, -0.7, -1.0, -0.5],
+                (Constant(cases),),
             ),
             (
                 "share reported by day", _shares, [-1.0, -0.5, 0.3, 0.05],

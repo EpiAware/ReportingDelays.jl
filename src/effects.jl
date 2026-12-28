@@ -12,7 +12,8 @@ A negative effect puts reports off to later days, a positive one brings them for
 The same number of cases is reported in the end, and cases that are never reported stay that way.
 
 An effect of `-Inf` closes a date.
-A closed date has no reports, and what it held is put off to the next day that the delay covers.
+A closed date has no reports, and what it held is spread over all the later days that the delay covers, in proportion to what each of them holds.
+To hold reports until the next open day instead, use [`released_on`](@ref).
 On the last day the delay covers there is nowhere to put reports off to, so they are made then, closed or not.
 A longer `max_delay`, or zeros at the end of a delay given as a vector, gives them somewhere to go.
 This is the model of [epinowcast](https://package.epinowcast.org/), worked out by `ModifiedDistributions.apply_date_effects`.

@@ -1,8 +1,9 @@
 @doc raw"""
-Hold every report until the next release, such as counts published each Thursday.
+Hold every report until the next open day, such as counts published each Thursday or an office that closes at weekends.
 
-A report made on a release date is published that day, and any other waits for the next release.
-With ``r_{i-1}`` and ``r_i`` two releases in a row, a case on day ``t`` is published on ``r_i`` with the chance
+Reports only come out on the days in `open`.
+A report made on one of them comes out that day, and any other waits for the next.
+With ``r_{i-1}`` and ``r_i`` two open days in a row, a case on day ``t`` comes out on ``r_i`` with the chance
 
 ```math
 \sum_{s = r_{i-1} + 1}^{r_i} p_{t,\, s - t},
@@ -14,25 +15,47 @@ Patterns stack in the order things happen, so add effects on when reports are ma
 
 # Arguments
 - `delay`: the delay from the case to its report, as [`report_date_effect`](@ref) takes it, or the result of another pattern.
+- `open`: when reports come out, either a day of the week, such as `Thursday` from Dates, or a vector of dates in order.
+  The dates can be any distance apart.
 
 # Keyword Arguments
-- `released`: when reports are published, either a day of the week, such as `Thursday` from Dates, or the release dates in order.
-  Give the dates when a week is skipped or a release is moved, as for a holiday.
-  Releases do not have to be a week apart.
 - `days`: the dates of the cases, every day in order.
   A delay that already has a pattern keeps its own.
 - `max_delay`: the longest delay in days from case to report, as for [`report_date_effect`](@ref).
-  The wait for the release comes on top.
+  The wait for an open day comes on top.
 
 # Returns
-A [`ReportingDelays.DelayByDay`](@ref), with a chance of zero on every date without a release.
+A [`ReportingDelays.DelayByDay`](@ref), with a chance of zero on every date that is not open.
 
-With a day of the week, releases go on after the last of `days`, so every report is published in the end.
-`Convolution(delay)(cases)` stops at the last day, so it leaves out reports published later.
-With a list of dates, a report made after the last of them is never published, and the chances for that case sum to less than one.
-List later releases too if you need them.
+With a day of the week, open days go on after the last of `days`, so every report comes out in the end.
+`Convolution(delay)(cases)` stops at the last day, so it leaves out reports that come out later.
+With a vector of dates, a report made after the last of them is lost.
+It is not shared out over the open days, so the chances for that case sum to less than one.
+List later dates too if you need them.
 
 # Examples
+
+An office is closed at weekends and on Monday 12 January, so a report made on Saturday 10 January waits until the Tuesday.
+
+```jldoctest
+julia> using ReportingDelays, Dates, Distributions
+
+julia> days = Date(2026, 1, 5):Day(1):Date(2026, 1, 16);
+
+julia> open = filter(d -> dayofweek(d) <= 5 && d != Date(2026, 1, 12), days);
+
+julia> delay = released_on([0.5, 0.3, 0.2], open; days);
+
+julia> friday = delay_on(delay, Date(2026, 1, 9));
+
+julia> pdf.(friday, 0:4)
+5-element Vector{Float64}:
+ 0.5
+ 0.0
+ 0.0
+ 0.0
+ 0.5
+```
 
 Cases on a Monday to a Thursday, released on Thursdays.
 
@@ -41,7 +64,7 @@ julia> using ReportingDelays, Dates
 
 julia> days = Date(2026, 1, 5):Day(1):Date(2026, 1, 8);
 
-julia> delay = weekly_batch([0.5, 0.3, 0.2]; released = Thursday, days);
+julia> delay = released_on([0.5, 0.3, 0.2], Thursday; days);
 
 julia> delay.chances[1:4, :]
 4×4 Matrix{Float64}:
@@ -51,14 +74,14 @@ julia> delay.chances[1:4, :]
  1.0  0.0  0.0  0.0
 ```
 
-The rest are published a week later, 8 days after a case on the Wednesday and 7 after one on the Thursday.
+The rest come out a week later, 8 days after a case on the Wednesday and 7 after one on the Thursday.
 
 ```jldoctest
 julia> using ReportingDelays, Dates
 
 julia> days = Date(2026, 1, 5):Day(1):Date(2026, 1, 8);
 
-julia> delay = weekly_batch([0.5, 0.3, 0.2]; released = Thursday, days);
+julia> delay = released_on([0.5, 0.3, 0.2], Thursday; days);
 
 julia> delay.chances[8:9, :]
 2×4 Matrix{Float64}:
@@ -80,21 +103,22 @@ julia> ends = findall(dayofweek.(days) .== Thursday);
 julia> totals = ComposableRecurrences.window_sums(
            Convolution([0.5, 0.3, 0.2])(cases), ends);
 
-julia> totals ≈ Convolution(weekly_batch([0.5, 0.3, 0.2]; released = Thursday, days))(cases)[ends]
+julia> totals ≈ Convolution(released_on([0.5, 0.3, 0.2], Thursday; days))(cases)[ends]
 true
 ```
 
 # See also
 - [`weekday_effect`](@ref): fewer reports on some days, and not none.
+- [`changed_on`](@ref): another delay from a date.
 - `Convolution(delay)(cases)`: the reports to expect on each day.
 """
-function weekly_batch(
-        delay; released, days = _days(delay), max_delay = nothing
+function released_on(
+        delay, open; days = _days(delay), max_delay = nothing
     )
     p = _chances(delay, days, max_delay)
     # Positions of dates count from the first day.
     last_report = length(days) + size(p, 1) - 1
-    releases = _releases(released, first(days), last_report)
+    releases = _releases(open, first(days), last_report)
     opened = _opened(releases)
     rows = maximum(eachindex(days)) do t
         return _last_release(releases, t + size(p, 1) - 1) - t + 1
@@ -119,36 +143,36 @@ function _published(p, opened, d, t)
     return total
 end
 
-# The position of each release a report can be published on.
-function _releases(released::Integer, first_day, last_report)
-    1 <= released <= 7 || throw(
+# The position of each open day a report can come out on.
+function _releases(open::Integer, first_day, last_report)
+    1 <= open <= 7 || throw(
         ArgumentError(
             "a day of the week runs from 1, Monday, to 7, Sunday; got " *
-                "$released"
+                "$open"
         )
     )
-    first_release = 1 + mod(released - dayofweek(first_day), 7)
+    first_release = 1 + mod(open - dayofweek(first_day), 7)
     return first_release:7:(last_report + 6)
 end
-function _releases(released::AbstractVector{Date}, first_day, last_report)
-    issorted(released; lt = <=) || throw(
-        ArgumentError("give the release dates in order, each date once")
+function _releases(open::AbstractVector{Date}, first_day, last_report)
+    issorted(open; lt = <=) || throw(
+        ArgumentError("give the open dates in order, each date once")
     )
-    positions = [(date - first_day).value + 1 for date in released]
+    positions = [(date - first_day).value + 1 for date in open]
     releases = filter(>=(1), positions)
     isempty(releases) && throw(
         ArgumentError(
-            "none of the release dates is on or after the first day, " *
-                "$first_day, so nothing is published"
+            "none of the open dates is on or after the first day, " *
+                "$first_day, so nothing comes out"
         )
     )
     return releases
 end
-function _releases(released, first_day, last_report)
+function _releases(open, first_day, last_report)
     throw(
         ArgumentError(
-            "`released` is a day of the week, such as Thursday from Dates, " *
-                "or a vector of release dates; got $(repr(released))"
+            "the open days are a day of the week, such as Thursday from " *
+                "Dates, or a vector of dates; got $(repr(open))"
         )
     )
 end

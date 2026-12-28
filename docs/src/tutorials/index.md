@@ -37,7 +37,7 @@ The other pages each show one pattern, in any order:
 
 - [Fewer reports at weekends](@ref weekend) looks at a weekend effect up close and adds a public holiday.
 - [A delay that changed on a date](@ref changed) switches to faster reporting part of the way through.
-- [Counts published once a week](@ref batch) holds reports for a weekly release, with one week skipped.
+- [Counts published once a week](@ref batch) holds reports for a weekly release, and for an office that closes at weekends.
 - [Reports that are later withdrawn](@ref withdrawn) works out the reports added and removed on each day.
 
 For more:

@@ -238,7 +238,7 @@ end
     @test size(stacked.chances) == (6, 1)
     @test stacked.chances ≈ both.chances
     @test size(changed_on(weekly, day => weekly).chances) == (6, 1)
-    @test size(weekly_batch(weekly; released = Thursday).chances, 2) == 1
+    @test size(released_on(weekly, Thursday).chances, 2) == 1
 end
 
 @testitem "A weekday effect repeats every week" setup = [Effects] begin
