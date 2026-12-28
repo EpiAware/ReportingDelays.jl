@@ -11,7 +11,7 @@ function _masses(p::AbstractVector{<:Real}, max_delay)
                 "leave out `max_delay = $max_delay`"
         )
     )
-    all(>=(0), p) && sum(p) <= 1 + 1.0e-6 || throw(
+    _are_chances(p) || throw(
         ArgumentError(
             "a delay given as a vector holds the chance of a report on each " *
                 "day, day 0 first, and sums to at most 1; got a sum of " *
@@ -21,6 +21,11 @@ function _masses(p::AbstractVector{<:Real}, max_delay)
     # A copy, as strict Enzyme rejects a vector from outside the model next to
     # what is fitted.
     return copy(p)
+end
+# Checked by value, as a ForwardDiff number that equals a limit is compared by
+# its derivative.
+function _are_chances(p)
+    return all(x -> primal(x) >= 0, p) && primal(sum(p)) <= 1 + 1.0e-6
 end
 function _masses(delay::DelayByDay, max_delay)
     max_delay === nothing || throw(

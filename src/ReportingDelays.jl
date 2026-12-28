@@ -23,7 +23,9 @@ import ComposableRecurrences: Convolution
 using ComposableRecurrences: Primary, TimeVarying, delay_lags, delay_masses
 using Dates: Date, Day, dayofweek
 using Distributions: DiscreteNonParametric
-using ModifiedDistributions: apply_date_effects, thin
+using EpiAwareADTools: primal
+import ModifiedDistributions: thin
+using ModifiedDistributions: apply_date_effects
 using PrecompileTools: @compile_workload, @setup_workload
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
@@ -32,8 +34,8 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
 # docstrings are defined (see src/docstrings.jl).
 include("docstrings.jl")
 
-export Convolution, changed_on, delay_on, report_date_effect, weekday_effect,
-    weekly_batch
+export Convolution, changed_on, delay_on, report_date_effect, thin,
+    weekday_effect, weekly_batch
 public DelayByDay, report_dates
 
 include("delay_by_day.jl")
@@ -41,6 +43,7 @@ include("masses.jl")
 include("effects.jl")
 include("changed_on.jl")
 include("weekly_batch.jl")
+include("thin.jl")
 include("precompile.jl")
 
 end # module ReportingDelays

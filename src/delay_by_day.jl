@@ -40,8 +40,7 @@ struct DelayByDay{V <: AbstractVector{Date}, M <: AbstractMatrix{<:Real}}
                     "$(size(chances, 2)) columns for $(length(days)) days"
             )
         )
-        all(>=(0), chances) &&
-            all(<=(1 + 1.0e-6), sum(chances; dims = 1)) || throw(
+        all(_are_chances, eachcol(chances)) || throw(
             ArgumentError(
                 "each column of `chances` holds the chance of a report on " *
                     "each day, day 0 first, and sums to at most 1"
@@ -181,13 +180,13 @@ function delay_on(delay::DelayByDay, date::Date)
     )
     p = delay.chances[:, t]
     held = sum(p)
-    held > 0 || throw(ArgumentError("no case on $date is reported"))
+    primal(held) > 0 || throw(ArgumentError("no case on $date is reported"))
     law = DiscreteNonParametric(
         0:(length(p) - 1), p ./ held; check_args = false
     )
     # Thinned whatever the share is, so that the type does not depend on it.
     # Rounding can take the share just past one.
-    return thin(law, min(held, one(held)))
+    return thin(law, primal(held) > 1 ? one(held) : held)
 end
 
 function _check_days(days::AbstractVector{Date})

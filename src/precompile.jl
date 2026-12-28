@@ -9,6 +9,7 @@
         delay = weekday_effect(p, week; days)
         Convolution(delay)(cases)
         Convolution(report_date_effect(delay, _ -> 0.0))(cases)
+        Convolution(thin(delay, 0.5))(cases)
         Convolution(p)(cases)
         sprint(show, delay)
     end
