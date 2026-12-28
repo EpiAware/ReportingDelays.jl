@@ -62,7 +62,7 @@ end
     using DifferentiationInterface: Constant, gradient
     using ForwardDiff: ForwardDiff
     using ReportingDelays: Convolution, DelayByDay, changed_on,
-        report_date_effect, weekday_effect, weekly_batch
+        report_date_effect, thin, weekday_effect, weekly_batch
 
     const DAYS = Date(2026, 1, 5):Day(1):Date(2026, 1, 25)
     const CHANGE = Date(2026, 1, 14)
@@ -71,6 +71,7 @@ end
     const BY_DATE = [0.1 * cos(t) for t in 1:(length(DAYS) + 2)]
     const CASES = [50.0 + 3t for t in 1:length(DAYS)]
     const MATRIX = repeat([0.4, 0.3, 0.2], 1, length(DAYS))
+    const SHARES = [0.5 + 0.02t for t in 1:length(DAYS)]
     const WHOLE = weekday_effect(FIXED, WEEK; days = DAYS)
 
     score(y) = sum(i -> (1 + i / 10) * log(y[i] + 1), eachindex(y))
@@ -102,6 +103,10 @@ end
             weekday_effect(DelayByDay(DAYS, MATRIX), week(θ)), x
         ),
         (θ, p, w, x) -> reports(DelayByDay(DAYS, MATRIX), x .* exp(θ[1])),
+        (θ, p, w, x) -> reports(thin(WHOLE, 1 / (1 + exp(θ[1]))), x),
+        (θ, p, w, x) -> reports(
+            thin(weekday_effect(p, week(θ); days = DAYS), SHARES), x
+        ),
         (θ, p, w, x) -> reports(weekday_effect(WHOLE, week(θ)), x),
         (θ, p, w, x) -> reports(changed_on(WHOLE, CHANGE => fitted(θ)), x),
     )

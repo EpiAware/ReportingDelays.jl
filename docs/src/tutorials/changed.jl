@@ -70,3 +70,32 @@ draw(
 )
 
 # The rise after the change is still there, with a dip each weekend on top.
+
+# ## With a share reported that changed too
+#
+# Say that half of cases were ever reported before the change and 8 in 10 after.
+# `thin` takes one share, or one for each day of the case.
+
+share = [day < change ? 0.5 : 0.8 for day in days]
+some = thin(delay, share)
+
+reported = vcat(
+    DataFrame(
+        day = days[15:end], share = "All",
+        reports = Convolution(delay)(cases; start = 15)
+    ),
+    DataFrame(
+        day = days[15:end], share = "Half, then 8 in 10",
+        reports = Convolution(some)(cases; start = 15)
+    )
+)
+draw(
+    data(reported) *
+        mapping(:day, :reports; color = :share => "Share reported") *
+        visual(ScatterLines, linewidth = 2);
+    axis = (xlabel = "Day of the report", ylabel = "Expected reports"),
+    legend = (position = :bottom,)
+)
+
+# Reports settle at the share times the 100 cases a day.
+# The faster delay gives a rise that passes, and the larger share one that stays.

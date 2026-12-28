@@ -117,6 +117,16 @@ function _batched(θ, cases)
     return _score(Convolution(delay)(exp.(cases)))
 end
 
+# A share reported that changes over the days, before a weekend effect.
+function _shares(θ, cases)
+    delay = changed_on(
+        [0.1, 0.4, 0.3, 0.2], HOLIDAY => [0.3, 0.4, 0.3]; days = DAYS
+    )
+    shares = [1 / (1 + exp(-θ[3] - θ[4] * t)) for t in eachindex(DAYS)]
+    some = weekday_effect(thin(delay, shares), _week(θ[1], θ[2]))
+    return _score(Convolution(some)(exp.(cases)))
+end
+
 # Everything a model can estimate: the delay, the share reported, the weekend
 # and holiday effects and the cases on each day.
 function _everything(θ)
@@ -172,6 +182,10 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             (
                 "line list by day", _one_by_one, [1.0, -0.7, -1.0, -0.5],
                 (Constant([2.0, 3.0, 1.0, 5.0, 4.0, 2.0, 3.0]),),
+            ),
+            (
+                "share reported by day", _shares, [-1.0, -0.5, 0.3, 0.05],
+                (Constant(cases),),
             ),
             ("every parameter at once", _everything, everything, ()),
         )
