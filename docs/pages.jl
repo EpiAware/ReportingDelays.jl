@@ -31,6 +31,7 @@ pages = [
     "Home" => "index.md",
     "Tutorials" => [
         "Overview" => "tutorials/index.md",
+        "Fitting daily counts with weekend effects" => "tutorials/counts.md",
         "Fewer reports at weekends" => "tutorials/weekend.md",
         "Fitting a delay to a line list" => "tutorials/linelist.md",
         "A delay that changed on a date" => "tutorials/changed.md",
