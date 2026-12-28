@@ -1,0 +1,79 @@
+@testsnippet Snapshots begin
+    using Dates, Distributions
+    days = Date(2026, 1, 5):Day(1):Date(2026, 2, 8)
+    base = [0.4, 0.3, 0.15, 0.1]
+    weekend = [0, 0, 0, 0, 0, -1.2, -0.7]
+end
+
+@testitem "Shares match a sum by hand" setup = [Snapshots] begin
+    weekly = weekday_effect(base, weekend; days)
+    snapshots = (
+        last(days), days[20], days[2], first(days), first(days) - Day(3),
+    )
+    for date in snapshots
+        by_hand(chance) = [
+            sum(chance(d, t) for d in 0:3 if day + Day(d) <= date; init = 0.0)
+                for (t, day) in enumerate(days)
+        ]
+        @test reported_by(base, date; days) ≈ by_hand((d, t) -> base[d + 1])
+        @test reported_by(weekly, date) ≈
+            by_hand((d, t) -> weekly.chances[d + 1, t])
+    end
+    # Fewer days than the delay.
+    @test reported_by(base, days[2]; days = days[1:2]) ≈ [0.7, 0.4]
+    # Those never reported are left out.
+    @test reported_by(base, last(days); days)[1] ≈ sum(base)
+end
+
+@testitem "Snapshots of a series match simulated people" setup = [
+    Snapshots,
+] begin
+    using StableRNGs
+    rng = StableRNG(4)
+    n = 20_000
+    snapshots = (days[15], days[22], days[29], last(days))
+    seen = zeros(length(days), length(snapshots))
+    for t in eachindex(days), _ in 1:n
+        # A case at any time in its day.
+        wait = floor(Int, rand(rng) + rand(rng, LogNormal(1.0, 0.5)))
+        report = days[t] + Day(wait)
+        for (k, date) in enumerate(snapshots)
+            seen[t, k] += report <= date
+        end
+    end
+    for (k, date) in enumerate(snapshots)
+        share = reported_by(LogNormal(1.0, 0.5), date; days, max_delay = 30)
+        error = sqrt.(n .* share .* (1 .- min.(share, 1)))
+        @test all(abs.(seen[:, k] .- n .* share) .<= 5 .* error .+ 0.1)
+        # The start of the day would give another share.
+        late = findlast(<=(date), days)
+        @test !isapprox(share[late], cdf(LogNormal(1.0, 0.5), 1); rtol = 0.1)
+    end
+end
+
+@testitem "Other patterns count towards the share" setup = [Snapshots] begin
+    date = Date(2026, 1, 24)
+    weekly = weekday_effect(base, weekend; days)
+    @test reported_by(thin(weekly, 0.6), date) ≈
+        0.6 .* reported_by(weekly, date)
+    # Nothing new comes out between two Thursdays.
+    released = released_on(weekly, Thursday)
+    @test reported_by(released, date) ≈
+        reported_by(released, Date(2026, 1, 22))
+    # The cases reported so far are the reports made so far.
+    cases = [100.0 + 3t for t in eachindex(days)]
+    @test sum(cases .* reported_by(weekly, date)) ≈
+        sum(Convolution(weekly)(cases)[days .<= date])
+end
+
+@testitem "reported_by errors and types" setup = [Snapshots] begin
+    weekly = weekday_effect(base, weekend; days)
+    @test_throws "days` that run to it" reported_by(
+        weekly, last(days) + Day(1)
+    )
+    @test_throws "give the dates of the cases" reported_by(base, last(days))
+    @test_throws "such as `Date(2026, 2, 1)`" reported_by(base, 20; days)
+    @inferred reported_by(base, last(days); days)
+    @inferred reported_by(weekly, last(days))
+    @inferred reported_by(LogNormal(1.0, 0.5), last(days); days)
+end

@@ -78,6 +78,8 @@ Other patterns work the same way, and take the result of one another:
 - `released_on` holds reports until the next open day, such as a weekly release.
 - `thin` says that only a share of cases are ever reported.
 
+`reported_by` gives the share of each day's cases that are reported by a date, for counts that are still filling in.
+
 If your data have a row for each person, with the days of the case and the report, `delay_on` gives the delay of a case on one date as a Distributions.jl distribution.
 
 The [tutorials](https://reportingdelays.epiaware.org/dev/tutorials/) start with fitting daily counts, and one fits a delay to a line list.
