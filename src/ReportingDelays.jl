@@ -9,7 +9,7 @@ using ReportingDelays, Distributions, Dates
 days = Date(2026, 1, 5):Day(1):Date(2026, 2, 1)
 weekend = [0, 0, 0, 0, 0, -1, -1]
 delay = weekday_effect(LogNormal(1.0, 0.5), weekend; days)
-expected(delay, fill(100, length(days)))
+Convolution(delay)(fill(100, length(days)))
 ```
 """
 module ReportingDelays
@@ -21,8 +21,9 @@ module ReportingDelays
 using CensoredDistributions: CensoredDistributions
 import ComposableRecurrences: Convolution
 using ComposableRecurrences: Primary, TimeVarying, delay_lags, delay_masses
-using Dates: Date, Day, dayname, dayofweek
-using ModifiedDistributions: apply_hazard_effects
+using Dates: Date, Day, dayofweek
+using Distributions: DiscreteNonParametric
+using ModifiedDistributions: apply_hazard_effects, thin
 using PrecompileTools: @compile_workload, @setup_workload
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
@@ -31,15 +32,15 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
 # docstrings are defined (see src/docstrings.jl).
 include("docstrings.jl")
 
-export changed_on, expected, report_date_effect, weekday_effect, weekly_batch
-public DelayByDay
+export Convolution, changed_on, delay_on, report_date_effect, weekday_effect,
+    weekly_batch
+public DelayByDay, report_dates
 
-include("masses.jl")
 include("delay_by_day.jl")
+include("masses.jl")
 include("effects.jl")
 include("changed_on.jl")
 include("weekly_batch.jl")
-include("expected.jl")
 include("precompile.jl")
 
 end # module ReportingDelays

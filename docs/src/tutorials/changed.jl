@@ -25,13 +25,15 @@ delay = changed_on(slow, change => fast; days)
 # ## What the reports look like
 #
 # Take a steady 100 cases a day.
-# As cases before the first day are not counted, the plot starts two weeks in.
+# Reports start from the third week, so that those of earlier cases are counted.
 
 cases = fill(100, length(days))
-steady = DataFrame(day = days, reports = expected(delay, cases))
+steady = (
+    day = days[15:end], reports = Convolution(delay)(cases; start = 15),
+)
 draw(
-    data(@subset(steady, :day .>= Date(2026, 1, 19))) *
-        mapping(:day, :reports) * visual(ScatterLines, linewidth = 2) +
+    data(steady) * mapping(:day, :reports) *
+        visual(ScatterLines, linewidth = 2) +
         data((day = [change],)) * mapping(:day) *
         visual(VLines, linestyle = :dash, color = :grey);
     axis = (xlabel = "Day of the report", ylabel = "Expected reports")
@@ -51,12 +53,17 @@ weekend = [0, 0, 0, 0, 0, -1, -1]
 both = weekday_effect(delay, weekend)
 
 compared = vcat(
-    DataFrame(day = days, reports = expected(delay, cases), effect = "None"),
-    DataFrame(day = days, reports = expected(both, cases), effect = "Weekend")
+    DataFrame(
+        day = days[15:end], effect = "None",
+        reports = Convolution(delay)(cases; start = 15)
+    ),
+    DataFrame(
+        day = days[15:end], effect = "Weekend",
+        reports = Convolution(both)(cases; start = 15)
+    )
 )
 draw(
-    data(@subset(compared, :day .>= Date(2026, 1, 19))) *
-        mapping(:day, :reports; color = :effect => "Effect") *
+    data(compared) * mapping(:day, :reports; color = :effect => "Effect") *
         visual(ScatterLines, linewidth = 2);
     axis = (xlabel = "Day of the report", ylabel = "Expected reports"),
     legend = (position = :bottom,)

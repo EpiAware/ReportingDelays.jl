@@ -16,7 +16,7 @@ end
             t + d - 1 <= length(days) && (want[t + d - 1] += p[d] * cases[t])
         end
     end
-    @test expected(delay, cases) ≈ want
+    @test Convolution(delay)(cases) ≈ want
 end
 
 @testitem "A change matches simulated people" setup = [Changes] begin
@@ -34,7 +34,7 @@ end
         LogNormal(1.2, 0.5), change => LogNormal(0.4, 0.5);
         days, max_delay = 40
     )
-    want = expected(delay, fill(n, length(days)))
+    want = Convolution(delay)(fill(n, length(days)))
     @test all(abs.(reports .- want) .<= 5 .* sqrt.(want) .+ 1)
 end
 
@@ -47,7 +47,7 @@ end
         findfirst(days .== later) => slow,
     ]
     direct = Convolution(TimeVarying(points, Primary()))(cases)
-    @test expected(delay, cases) ≈ direct
+    @test Convolution(delay)(cases) ≈ direct
 end
 
 @testitem "Changes stack with effects in either order" setup = [Changes] begin
@@ -66,22 +66,19 @@ end
 @testitem "Changes outside the days" setup = [Changes] begin
     early = changed_on(slow, Date(2025, 12, 1) => fast; days)
     late = changed_on(slow, Date(2026, 6, 1) => fast; days)
-    @test expected(early, cases) ≈ expected(fast, cases)
-    @test expected(late, cases) ≈ expected(slow, cases)
+    @test Convolution(early)(cases) ≈ Convolution(fast)(cases)
+    @test Convolution(late)(cases) ≈ Convolution(slow)(cases)
 end
 
-@testitem "changed_on errors, printing and types" setup = [Changes] begin
+@testitem "changed_on errors and types" setup = [Changes] begin
     @test_throws "date => delay" changed_on(slow, change, fast; days)
     @test_throws "date => delay" changed_on(slow; days)
     @test_throws "in date order" changed_on(
         slow, change => fast, change => slow; days
     )
-    delay = @inferred changed_on(
-        slow, change => LogNormal(0.4, 0.5); days, max_delay = 20
-    )
-    @test size(delay.chances, 1) == 21
-    @test sprint(show, delay) ==
-        "changed_on([0.1, 0.2, 0.3, 0.25, 0.15], " *
-        "2026-01-15 => LogNormal(0.4, 0.5); " *
-        "days = 2026-01-05:Day(1):2026-02-01)"
+    fitted = LogNormal(0.4, 0.5)
+    delay = @inferred changed_on(slow, change => fitted; days)
+    @test size(delay.chances, 1) > length(slow)
+    longer = changed_on(fitted, change => fitted; days, max_delay = 20)
+    @test size(longer.chances, 1) == 21
 end

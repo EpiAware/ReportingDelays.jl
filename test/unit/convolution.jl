@@ -1,4 +1,4 @@
-@testitem "expected sums the delays of each day's events" begin
+@testitem "Reports sum the delays of each day's cases" begin
     using Dates
     days = Date(2026, 3, 2):Day(1):Date(2026, 3, 29)
     p = [0.2, 0.4, 0.3, 0.1]
@@ -9,28 +9,7 @@
         t + d <= length(days) || continue
         want[t + d] += delay.chances[d + 1, t] * cases[t]
     end
-    @test expected(delay, cases) ≈ want
-end
-
-@testitem "expected is the Convolution of the same delay" begin
-    using ComposableRecurrences: Convolution
-    using Distributions
-    using ModifiedDistributions: thin
-    cases = collect(100.0:140.0)
-    for delay in (LogNormal(1.0, 0.5), Poisson(3.0), thin(Gamma(2.0, 1.0), 0.6))
-        @test expected(delay, cases; max_delay = 20) ==
-            Convolution(delay; lags = 21)(cases)
-    end
-    p = [0.5, 0.3, 0.1]
-    @test expected(p, cases) == Convolution(p)(cases)
-    @test expected([0.5, 0.3, 0.2], [100, 100, 100, 0]) ≈ [50, 80, 100, 50]
-end
-
-@testitem "expected checks the number of days" begin
-    using Dates
-    days = Date(2026, 3, 2):Day(1):Date(2026, 3, 8)
-    delay = weekday_effect([0.5, 0.5], zeros(7); days)
-    @test_throws "got 3 days of cases" expected(delay, ones(3))
+    @test Convolution(delay)(cases) ≈ want
 end
 
 @testitem "The operator shares the delay's matrix" begin
@@ -46,8 +25,8 @@ end
     days = Date(2026, 3, 2):Day(1):Date(2026, 3, 8)
     delay = @inferred weekday_effect(LogNormal(1.0, 0.5), zeros(7); days)
     @inferred report_date_effect(delay, _ -> 0.0)
-    @inferred expected(delay, ones(7))
-    @inferred expected(LogNormal(1.0, 0.5), ones(7))
+    @inferred Convolution(delay)(ones(7))
+    @inferred Convolution(LogNormal(1.0, 0.5); lags = 8)(ones(7))
 end
 
 @testitem "Gradients at zero, in a fresh process with non-const globals" begin
@@ -62,7 +41,7 @@ end
         delay = weekday_effect(
             LogNormal(θ[1], exp(θ[2])), week; days, max_delay = 25
         )
-        return sum(logpdf.(Poisson.(expected(delay, cases)), Int.(seen)))
+        return sum(logpdf.(Poisson.(Convolution(delay)(cases)), Int.(seen)))
     end
     g = ForwardDiff.gradient(loglik, [1.0, -0.7, 0.0, 0.0])
     h = 1.0e-5
@@ -77,4 +56,42 @@ end
     project = Base.active_project()
     cmd = `$(Base.julia_cmd()) --startup-file=no --project=$project -e $code`
     @test success(pipeline(cmd; stderr))
+end
+
+@testitem "Earlier days give the reports of earlier cases" begin
+    using Dates
+    days = Date(2026, 3, 2):Day(1):Date(2026, 3, 29)
+    cases = [100.0 + 7t for t in 1:length(days)]
+    delay = weekday_effect([0.2, 0.4, 0.4], [0, 0, 0, 0, 0, -1, -1]; days)
+    whole = Convolution(delay)(cases)
+    @test Convolution(delay)(cases; start = 15) ≈ whole[15:end]
+    # The two groups are worked out one by one.
+    groups = permutedims([cases reverse(cases)])
+    both = @inferred Convolution(delay)(groups)
+    @test both[1, :] ≈ whole
+    @test both[2, :] ≈ Convolution(delay)(reverse(cases))
+end
+
+@testitem "Cases that do not match the days" begin
+    using Dates
+    days = Date(2026, 3, 2):Day(1):Date(2026, 3, 8)
+    delay = weekday_effect([0.5, 0.5], zeros(7); days)
+    @test_throws DimensionMismatch Convolution(delay)(ones(9))
+    # Cases for the last days alone would be read as the first days.
+    @test_throws "stop" Convolution(delay)(ones(5))
+    @test_throws "stop" Convolution(delay)(ones(2, 5))
+    @test_throws "stop" Convolution(delay)(ones(5); start = 3)
+    @test Convolution(delay)(ones(5); stop = 5) ≈ [0.5, 1, 1, 1, 1]
+    @test_throws "inside x, not as history" Convolution(delay)(
+        ones(7); history = ones(2)
+    )
+end
+
+@testitem "Convolution is ComposableRecurrences' own" begin
+    using ComposableRecurrences: ComposableRecurrences
+    using Dates
+    @test ReportingDelays.Convolution === ComposableRecurrences.Convolution
+    days = Date(2026, 3, 2):Day(1):Date(2026, 3, 8)
+    delay = weekday_effect([0.5, 0.5], zeros(7); days)
+    @test Convolution(delay) isa ComposableRecurrences.Convolution
 end

@@ -20,7 +20,7 @@ end
             date <= last(days) &&
                 (want[(date - first(days)).value + 1] += base[d] * cases[t])
         end
-        @test expected(delay, cases) ≈ want
+        @test Convolution(delay)(cases) ≈ want
     end
 end
 
@@ -38,7 +38,7 @@ end
     delay = weekly_batch(
         LogNormal(1.0, 0.5); released = Thursday, days, max_delay = 30
     )
-    want = expected(delay, fill(n, length(days)))
+    want = Convolution(delay)(fill(n, length(days)))
     @test all(abs.(published .- want) .<= 5 .* sqrt.(want))
 end
 
@@ -46,8 +46,8 @@ end
     using ComposableRecurrences: window_sums
     weekly = weekday_effect(base, [0, 0, 0, 0, 0, -1, -1]; days)
     ends = findall(dayofweek.(days) .== Thursday)
-    published = expected(weekly_batch(weekly; released = Thursday), cases)
-    @test published[ends] ≈ window_sums(expected(weekly, cases), ends)
+    published = Convolution(weekly_batch(weekly; released = Thursday))(cases)
+    @test published[ends] ≈ window_sums(Convolution(weekly)(cases), ends)
     @test sum(published) ≈ sum(published[ends])
 end
 
@@ -72,7 +72,7 @@ end
     end
 end
 
-@testitem "weekly_batch errors, printing and types" setup = [Batches] begin
+@testitem "weekly_batch errors and types" setup = [Batches] begin
     @test_throws "from 1, Monday" weekly_batch(base; released = 8, days)
     @test_throws "such as Thursday" weekly_batch(base; released = "Thu", days)
     @test_throws "in order" weekly_batch(
@@ -81,13 +81,6 @@ end
     @test_throws "nothing is published" weekly_batch(
         base; released = [Date(2025, 1, 1)], days
     )
-    delay = @inferred weekly_batch(base; released = Thursday, days)
+    @inferred weekly_batch(base; released = Thursday, days)
     @inferred weekly_batch(base; released = releases, days)
-    @test sprint(show, delay) ==
-        "weekly_batch([0.2, 0.3, 0.25, 0.15, 0.1]; released = Thursday, " *
-        "days = 2026-01-05:Day(1):2026-02-08)"
-    listed = weekly_batch(base; released = releases, days)
-    @test occursin(
-        "released = [2026-01-08, 2026-01-15, 2026-01-30]", sprint(show, listed)
-    )
 end

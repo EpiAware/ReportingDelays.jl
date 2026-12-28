@@ -2,7 +2,7 @@
 
 ## A first example
 
-A reporting delay is the time from an event, such as the start of symptoms, to its report.
+A reporting delay is the time from a case, such as the start of symptoms, to its report.
 `weekday_effect` makes reports less likely on some days of the week.
 
 ```@example first
@@ -12,24 +12,25 @@ days = Date(2026, 1, 5):Day(1):Date(2026, 2, 1)
 delay = weekday_effect(LogNormal(1.0, 0.5), [0, 0, 0, 0, 0, -1, -1]; days)
 ```
 
-`expected` gives the reports to expect on each day, here from 100 cases a day.
+`Convolution(delay)` turns cases into the reports to expect on each day, here from 100 cases a day.
+Reports start from the third week, so that those of earlier cases are counted.
 
 ```@example first
 using AlgebraOfGraphics, CairoMakie
 
-reports = expected(delay, fill(100, length(days)))
+reports = Convolution(delay)(fill(100, 28); start = 15)
 draw(
-    data((day = days, reports = reports)) * mapping(:day, :reports) *
+    data((day = days[15:28], reports = reports)) * mapping(:day, :reports) *
         visual(ScatterLines, linewidth = 2);
     axis = (xlabel = "Day of the report", ylabel = "Expected reports")
 )
 ```
 
-Reports build up over the first days, as cases before the first day are not counted, and then dip every weekend.
+Reports dip every weekend and catch up on Mondays, though cases are the same every day.
 
 ## Where to go next
 
-- [Fewer reports at weekends](@ref weekend) compares a weekend effect with simulated reports and adds a public holiday.
+- [Fewer reports at weekends](@ref weekend) shows a weekend effect on a wave of cases and adds a public holiday.
 - [A delay that changed on a date](@ref changed) switches to faster reporting part of the way through.
 - [Counts published once a week](@ref batch) holds reports for a weekly release, with one week skipped.
 - Full interface: [Public API](@ref public-api).

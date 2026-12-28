@@ -2,7 +2,7 @@
 Hold every report until the next release, such as counts published each Thursday.
 
 A report made on a release date is published that day, and any other waits for the next release.
-With ``r_{i-1}`` and ``r_i`` two releases in a row, an event on day ``t`` is published on ``r_i`` with the chance
+With ``r_{i-1}`` and ``r_i`` two releases in a row, a case on day ``t`` is published on ``r_i`` with the chance
 
 ```math
 \sum_{s = r_{i-1} + 1}^{r_i} p_{t,\, s - t},
@@ -13,28 +13,28 @@ where ``p_{t,d}`` is the chance that it is reported ``d`` days later, and on no 
 Patterns stack in the order things happen, so add effects on when reports are made, such as [`weekday_effect`](@ref), before this one.
 
 # Arguments
-- `delay`: the delay from the event to its report, as [`report_date_effect`](@ref) takes it, or the result of another pattern.
+- `delay`: the delay from the case to its report, as [`report_date_effect`](@ref) takes it, or the result of another pattern.
 
 # Keyword Arguments
 - `released`: when reports are published, either a day of the week, such as `Thursday` from Dates, or the release dates in order.
   Give the dates when a week is skipped or a release is moved, as for a holiday.
   Releases do not have to be a week apart.
-- `days`: the dates of the events, every day in order.
+- `days`: the dates of the cases, every day in order.
   A delay that already has a pattern keeps its own.
-- `max_delay`: the longest delay in days from event to report, as for [`report_date_effect`](@ref).
+- `max_delay`: the longest delay in days from case to report, as for [`report_date_effect`](@ref).
   The wait for the release comes on top.
 
 # Returns
 A [`ReportingDelays.DelayByDay`](@ref), with a chance of zero on every date without a release.
 
 With a day of the week, releases go on after the last of `days`, so every report is published in the end.
-[`expected`](@ref) stops at the last day, so it leaves out reports published later.
-With a list of dates, a report made after the last of them is never published, and the chances for that event sum to less than one.
+`Convolution(delay)(cases)` stops at the last day, so it leaves out reports published later.
+With a list of dates, a report made after the last of them is never published, and the chances for that case sum to less than one.
 List later releases too if you need them.
 
 # Examples
 
-Events on a Monday to a Thursday, released on Thursdays.
+Cases on a Monday to a Thursday, released on Thursdays.
 
 ```jldoctest
 julia> using ReportingDelays, Dates
@@ -51,7 +51,7 @@ julia> delay.chances[1:4, :]
  1.0  0.0  0.0  0.0
 ```
 
-The rest are published a week later, 8 days after a Wednesday event and 7 after a Thursday one.
+The rest are published a week later, 8 days after a case on the Wednesday and 7 after one on the Thursday.
 
 ```jldoctest
 julia> using ReportingDelays, Dates
@@ -78,48 +78,35 @@ julia> cases = fill(100, 14);
 julia> ends = findall(dayofweek.(days) .== Thursday);
 
 julia> totals = ComposableRecurrences.window_sums(
-           expected([0.5, 0.3, 0.2], cases), ends);
+           Convolution([0.5, 0.3, 0.2])(cases), ends);
 
-julia> totals ≈ expected(
-           weekly_batch([0.5, 0.3, 0.2]; released = Thursday, days), cases)[ends]
+julia> totals ≈ Convolution(weekly_batch([0.5, 0.3, 0.2]; released = Thursday, days))(cases)[ends]
 true
 ```
 
 # See also
 - [`weekday_effect`](@ref): fewer reports on some days, and not none.
-- [`expected`](@ref): the reports expected on each day.
+- `Convolution(delay)(cases)`: the reports to expect on each day.
 """
-function weekly_batch(delay; released, days, max_delay = nothing)
-    return _weekly_batch(delay, released, _check_days(days), max_delay)
-end
-function weekly_batch(delay::DelayByDay; released, days = delay.days)
-    return _weekly_batch(delay, released, days, nothing)
-end
-
-function _weekly_batch(delay, released, days, max_delay)
-    p = _day_masses(delay, max_delay, days)
+function weekly_batch(
+        delay; released, days = _days(delay), max_delay = nothing
+    )
+    p = _chances(delay, days, max_delay)
     # Positions of dates count from the first day.
     last_report = length(days) + size(p, 1) - 1
     releases = _releases(released, first(days), last_report)
     opened = _opened(releases)
-    # A release publishes the reports made since the one before it.
-    longest = maximum(
-        t -> _last_release(releases, t + size(p, 1) - 1) - t + 1,
-        eachindex(days)
-    )
-    rows = max(longest, 1)
+    rows = maximum(eachindex(days)) do t
+        return _last_release(releases, t + size(p, 1) - 1) - t + 1
+    end
     chances = [
-        _published(p, opened, d, t) for d in 1:rows, t in eachindex(days)
+        _published(p, opened, d, t)
+            for d in 1:max(rows, 1), t in eachindex(days)
     ]
-    args = (delay, (; released = _release_name(released)))
-    return DelayByDay(weekly_batch, args, days, chances)
+    return _delay_by_day(days, chances)
 end
 
-# A day of the week prints as its name.
-_release_name(released::Integer) = Symbol(dayname(released))
-_release_name(released) = released
-
-# The chance that an event on day `t` is published `d - 1` days later: that of a
+# The chance that a case on day `t` is published `d - 1` days later: that of a
 # report on any date since the release before.
 function _published(p, opened, d, t)
     s = t + d - 1

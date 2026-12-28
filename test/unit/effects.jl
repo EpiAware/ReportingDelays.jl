@@ -1,6 +1,6 @@
 @testsnippet Effects begin
     using Dates, Distributions
-    using ModifiedDistributions: thin
+    using ModifiedDistributions: get_dist, thin
 
     days = Date(2026, 1, 5):Day(1):Date(2026, 2, 15)
     weekend = [0.0, 0.0, 0.0, 0.0, 0.0, -1.2, -0.7]
@@ -57,15 +57,18 @@ end
         s <= length(some_days) && (reports[s] += 1)
     end
     delay = weekday_effect(base, weekend; days = some_days)
-    want = expected(delay, fill(n, length(some_days)))
+    want = Convolution(delay)(fill(n, length(some_days)))
     @test all(abs.(reports .- want) .<= 5 .* sqrt.(want))
 end
 
 @testitem "No effect leaves a delay as it was" setup = [Effects] begin
+    using ComposableRecurrences: delay_lags
     for delay in (base, LogNormal(1.0, 0.5), Poisson(3.0))
         none = weekday_effect(delay, zeros(7); days)
         cases = 50.0 .+ (1:length(days))
-        @test expected(none, cases) ≈ expected(delay, cases)
+        plain = delay isa Vector ? Convolution(delay) :
+            Convolution(delay; lags = delay_lags(delay))
+        @test Convolution(none)(cases) ≈ plain(cases)
     end
 end
 
@@ -113,7 +116,7 @@ end
     s = findfirst(days .== closed)
     @test delay.chances[1, s] == 0
     @test delay.chances[2, s - 1] == 0
-    # Events two days before are on their last day, so they are still reported.
+    # Cases two days before are on their last day, so they are still reported.
     @test delay.chances[3, s - 2] ≈ 0.2
 end
 
@@ -130,14 +133,14 @@ end
     )
     @test_throws "from 0" weekday_effect(ln, weekend; days, max_delay = -1)
     @test_throws "at most 1" weekday_effect([0.9, 0.3], weekend; days)
-    @test_throws "leave out `max_delay = 9`" expected(
-        base, ones(3); max_delay = 9
+    @test_throws "leave out `max_delay = 9`" weekday_effect(
+        base, weekend; days, max_delay = 9
     )
     @test_throws "none left out" weekday_effect(
         base, weekend; days = days[1:2:9]
     )
     @test_throws "holds no days" weekday_effect(base, weekend; days = Date[])
-    @test_throws "dates of the events" weekday_effect(base, weekend; days = 1:3)
+    @test_throws "dates of the cases" weekday_effect(base, weekend; days = 1:3)
     @test_throws "give an effect for each" report_date_effect(
         base, zeros(3); days
     )
@@ -149,33 +152,20 @@ end
     )
 end
 
-@testitem "A delay by day prints the call that built it" setup = [Effects] begin
-    delay = weekday_effect(LogNormal(1.0, 0.5), [0, 0, 0, 0, 0, -1, -1]; days)
-    call = "weekday_effect(LogNormal(1.0, 0.5), [0, 0, 0, 0, 0, -1, -1]; " *
-        "days = 2026-01-05:Day(1):2026-02-15)"
-    @test sprint(show, delay) == call
-    longer = report_date_effect(delay, _ -> 0.0)
-    @test startswith(sprint(show, longer), "report_date_effect(weekday_effect(")
-    @test occursin("<function>", sprint(show, longer))
-    many = report_date_effect(base, zeros(length(days) + 5); days)
-    @test occursin("<47 numbers>", sprint(show, many))
-    @test !occursin('\n', sprint(show, many))
-end
-
 @testitem "A delay by day from a matrix of chances" setup = [Effects] begin
     using ReportingDelays: DelayByDay
     built = weekday_effect(base, weekend; days)
     own = DelayByDay(days, built.chances)
     cases = 50.0 .+ (1:length(days))
-    @test expected(own, cases) == expected(built, cases)
+    @test Convolution(own)(cases) == Convolution(built)(cases)
     @test weekday_effect(own, zeros(7)).chances ≈ built.chances
     @test sprint(show, own) ==
-        "DelayByDay(2026-01-05:Day(1):2026-02-15, <6×42 chances>)"
+        "DelayByDay: 0 to 5 days, for cases from 2026-01-05 to 2026-02-15"
     @test_throws "a column for each day" DelayByDay(days, ones(2, 3))
     @test_throws "at most 1" DelayByDay(days, ones(2, length(days)))
     never = DelayByDay(days, zeros(2, length(days)))
-    @test expected(never, cases) == zeros(length(days))
-    @test_throws "no event on day 1" weekday_effect(never, weekend)
+    @test Convolution(never)(cases) == zeros(length(days))
+    @test_throws "no case on day 1" weekday_effect(never, weekend)
 end
 
 @testitem "A truncated delay fits any max_delay" setup = [Effects] begin
@@ -189,4 +179,54 @@ end
     )
     @test size(delay.chances, 1) == 21
     @test all(≈(1), sum(delay.chances; dims = 1))
+end
+
+@testitem "report_dates are the dates an effect is needed for" setup = [Effects] begin
+    using ReportingDelays: report_dates
+    dates = report_dates(base; days)
+    @test dates == first(days):Day(1):(last(days) + Day(5))
+    from_table = report_date_effect(base, cos.(1:length(dates)); days)
+    @test report_dates(from_table) == dates
+    @test report_dates(LogNormal(1.0, 0.5); days, max_delay = 20) ==
+        first(days):Day(1):(last(days) + Day(20))
+end
+
+@testitem "delay_on is the delay of one day" setup = [Effects] begin
+    delay = weekday_effect(base, weekend; days)
+    day = Date(2026, 1, 9)
+    one = @inferred delay_on(delay, day)
+    effect(date) = weekend[dayofweek(date)]
+    @test pdf.(one, 0:5) ≈ by_hand(base, effect, day)
+    # A share that is never reported stays lost, and the delay of those that are
+    # is one call away.
+    part = delay_on(weekday_effect(0.6 .* base, weekend; days), day)
+    @test typeof(part) == typeof(one)
+    @test pdf.(part, 0:5) ≈ 0.6 .* pdf.(one, 0:5)
+    @test pdf.(get_dist(part), 0:5) ≈ pdf.(one, 0:5)
+    @test logpdf(part, 6) == -Inf
+    @test_throws "for cases from 2026-01-05" delay_on(delay, Date(2025, 1, 1))
+    never = ReportingDelays.DelayByDay(days, zeros(2, length(days)))
+    @test_throws "is reported" delay_on(never, day)
+end
+
+@testitem "A delay by day keeps its days and length" setup = [Effects] begin
+    @test_throws "give the dates of the cases" weekday_effect(base, weekend)
+    delay = weekday_effect(base, weekend; days)
+    @test_throws "already has its longest" weekday_effect(
+        delay, weekend; max_delay = 10
+    )
+end
+
+@testitem "Patterns stack for a single day" setup = [Effects] begin
+    day = Date(2026, 1, 9)
+    one = day:Day(1):day
+    weekly = weekday_effect(base, weekend; days = one)
+    stacked = report_date_effect(weekly, _ -> 0.2)
+    both = report_date_effect(
+        base, date -> weekend[dayofweek(date)] + 0.2; days = one
+    )
+    @test size(stacked.chances) == (6, 1)
+    @test stacked.chances ≈ both.chances
+    @test size(changed_on(weekly, day => weekly).chances) == (6, 1)
+    @test size(weekly_batch(weekly; released = Thursday).chances, 2) == 1
 end
