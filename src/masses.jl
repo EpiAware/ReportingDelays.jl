@@ -24,7 +24,8 @@ function _masses(p::AbstractVector{<:Real}, max_delay)
     return copy(p)
 end
 @doc raw"""
-Checked by value, as a ForwardDiff number that equals a limit is compared by its derivative.
+Whether `p` holds chances: none below zero, and a sum of at most one.
+They are checked by value, as a ForwardDiff number that equals a limit is compared by its derivative.
 """
 function _are_chances(p)
     return all(x -> primal(x) >= 0, p) && primal(sum(p)) <= 1 + 1.0e-6

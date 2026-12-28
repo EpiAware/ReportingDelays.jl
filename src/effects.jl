@@ -168,7 +168,8 @@ function weekday_effect(
 end
 
 @doc raw"""
-Where the days share a delay it only differs by the day of the week, so the first seven days are worked out and repeated.
+The chances of a delay with an effect for each day of the week.
+Where the days share a delay, it only differs by the day of the week, so the first seven days are worked out and repeated.
 """
 function _with_week(p::AbstractVector, effect, days)
     first_week = first(days):Day(1):(first(days) + Day(6))
@@ -212,7 +213,7 @@ function _report_dates(p, days)
 end
 
 @doc raw"""
-With no chance left on a day the shape of its delay is gone.
+Throw an error if no case on some day is reported, as with no chance left the shape of that day's delay is gone.
 """
 function _check_reported(p, days)
     t = findfirst(t -> all(iszero ∘ primal, view(p, :, t)), axes(p, 2))
