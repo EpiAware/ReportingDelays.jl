@@ -105,8 +105,11 @@ function report_date_effect(
         delay, effects; days = _days(delay), max_delay = nothing
     )
     p = _chances(delay, days, max_delay)
-    by_date = _by_date(effects, _report_dates(p, days))
-    return _delay_by_day(days, apply_date_effects(p, by_date))
+    return _delay_by_day(days, _with_effects(p, effects, days))
+end
+function _with_effects(p, effects, days)
+    _check_reported(p, days)
+    return apply_date_effects(p, _by_date(effects, _report_dates(p, days)))
 end
 
 @doc raw"""
@@ -157,10 +160,20 @@ function weekday_effect(
     )
     # A copy, as for a delay given as a vector.
     week = copy(effects)
-    return report_date_effect(
-        delay, date -> week[dayofweek(date)]; days, max_delay
+    p = _chances(delay, days, max_delay)
+    return _delay_by_day(
+        days, _with_week(p, date -> week[dayofweek(date)], days)
     )
 end
+
+# Where the days share a delay it only differs by the day of the week, so the
+# first seven days are worked out and repeated.
+function _with_week(p::AbstractVector, effect, days)
+    first_week = first(days):Day(1):(first(days) + Day(6))
+    chances = _with_effects(p, effect, first_week)
+    return chances[:, [mod1(t, 7) for t in eachindex(days)]]
+end
+_with_week(p::AbstractMatrix, effect, days) = _with_effects(p, effect, days)
 
 @doc raw"""
 Every date a case on one of `days` can be reported on, from the first day to the longest delay after the last one.
@@ -194,6 +207,18 @@ function report_dates(delay; days = _days(delay), max_delay = nothing)
 end
 function _report_dates(p, days)
     return first(days):Day(1):(last(days) + Day(size(p, 1) - 1))
+end
+
+# With no chance left on a day the shape of its delay is gone.
+function _check_reported(p, days)
+    t = findfirst(t -> all(iszero, view(p, :, t)), axes(p, 2))
+    t === nothing || throw(
+        ArgumentError(
+            "no case on $(days[t]) is reported, so an effect has nothing to " *
+                "change; add the effects first, and the share reported after"
+        )
+    )
+    return nothing
 end
 
 _by_date(effects::Function, dates) = _one_type(map(effects, dates))

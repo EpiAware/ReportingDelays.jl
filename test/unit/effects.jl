@@ -145,7 +145,9 @@ end
         base, zeros(3); days
     )
     @test_throws "function of the date" report_date_effect(base, 0.3; days)
-    @test_throws "sum to zero" weekday_effect(thin(ln, 0.0), weekend; days)
+    @test_throws "no case on 2026-01-05 is reported" weekday_effect(
+        thin(ln, 0.0), weekend; days
+    )
     delay = weekday_effect(base, weekend; days)
     @test_throws "leave out `days`" weekday_effect(
         delay, weekend; days = days[2:end]
@@ -165,7 +167,15 @@ end
     @test_throws "at most 1" DelayByDay(days, ones(2, length(days)))
     never = DelayByDay(days, zeros(2, length(days)))
     @test Convolution(never)(cases) == zeros(length(days))
-    @test_throws "sum to zero" weekday_effect(never, weekend)
+    @test_throws "no case on 2026-01-05 is reported" weekday_effect(
+        never, weekend
+    )
+    # One day among others is named.
+    some = repeat(base, 1, length(days))
+    some[:, 3] .= 0
+    @test_throws "no case on 2026-01-07 is reported" weekday_effect(
+        DelayByDay(days, some), weekend
+    )
 end
 
 @testitem "A truncated delay fits any max_delay" setup = [Effects] begin
@@ -229,4 +239,15 @@ end
     @test stacked.chances ≈ both.chances
     @test size(changed_on(weekly, day => weekly).chances) == (6, 1)
     @test size(weekly_batch(weekly; released = Thursday).chances, 2) == 1
+end
+
+@testitem "A weekday effect repeats every week" setup = [Effects] begin
+    effect(date) = weekend[dayofweek(date)]
+    # From any day of the week, for less than a week and for many.
+    for start in 0:6, n in (1, 3, 7, 8, 30)
+        some = (first(days) + Day(start)) .+ Day.(0:(n - 1))
+        weekly = weekday_effect(base, weekend; days = some)
+        by_date = report_date_effect(base, effect; days = some)
+        @test weekly.chances ≈ by_date.chances
+    end
 end
