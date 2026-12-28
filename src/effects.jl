@@ -108,6 +108,7 @@ function report_date_effect(
     return _delay_by_day(days, _with_effects(p, effects, days))
 end
 function _with_effects(p, effects, days)
+    _check_reported(p, days)
     return apply_date_effects(p, _by_date(effects, _report_dates(p, days)))
 end
 
@@ -206,6 +207,18 @@ function report_dates(delay; days = _days(delay), max_delay = nothing)
 end
 function _report_dates(p, days)
     return first(days):Day(1):(last(days) + Day(size(p, 1) - 1))
+end
+
+# With no chance left on a day the shape of its delay is gone.
+function _check_reported(p, days)
+    t = findfirst(t -> all(iszero, view(p, :, t)), axes(p, 2))
+    t === nothing || throw(
+        ArgumentError(
+            "no case on $(days[t]) is reported, so an effect has nothing to " *
+                "change; add the effects first, and the share reported after"
+        )
+    )
+    return nothing
 end
 
 _by_date(effects::Function, dates) = _one_type(map(effects, dates))
