@@ -17,7 +17,7 @@ const LIGHT_TUTORIALS = String["weekend.jl", "changed.jl", "batch.jl", "withdraw
 # in a fresh subprocess so native/memory state cannot accumulate. The
 # kit-managed AD-comparison page is registered in `HEAVY_BENCHMARKS` below
 # instead, so this list starts empty and is yours to fill.
-const HEAVY_TUTORIALS = String[]
+const HEAVY_TUTORIALS = String["linelist.jl"]
 
 # Where tutorial `.jl` sources and rendered `.md` pages live, relative to
 # `docs/src`. The standard is `"tutorials"`; tutorials sit in its sub-folders.
@@ -27,7 +27,9 @@ const TUTORIALS_SUBDIR = "tutorials"
 # pairs, keyed by the rendered page's path relative to `TUTORIALS_SUBDIR`.
 # Preserve the tutorial's `@id` in the heading (e.g. `"# [Title](@id
 # my-anchor)"`) so cross-references still resolve in a fast build.
-const TUTORIAL_STUBS = Pair{String, String}[]
+const TUTORIAL_STUBS = Pair{String, String}[
+    "linelist.md" => "# [Fitting a delay to a line list](@id linelist)",
+]
 
 # Heavy tutorials that always render from their `TUTORIAL_STUBS` heading and
 # never execute, independent of `--skip-notebooks` — the escape hatch for a
@@ -226,6 +228,7 @@ const TUTORIALS = Pair{String, Any}[
     "A delay that changed on a date" => "changed.md",
     "Counts published once a week" => "batch.md",
     "Reports that are later withdrawn" => "withdrawn.md",
+    "Fitting a delay to a line list" => "linelist.md",
 ]
 
 # How-to guides: task pages and the FAQ, under `docs/src/how-to/`.

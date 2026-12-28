@@ -1,0 +1,170 @@
+# # [Fitting a delay to a line list](@id linelist)
+#
+# A line list has a row for each person, with the day they became a case and the
+# day they were reported.
+# This tutorial fits the delay and the weekend effects to one together, while
+# reports are still coming in.
+
+using ReportingDelays, Distributions, Dates, Random
+using DistributionsInference, Wren, VarNames, Enzyme
+using DistributionsInference: from_inference, to_wren
+using ModifiedDistributions: get_dist
+using AlgebraOfGraphics, CairoMakie, DataFramesMeta
+
+# ## A line list
+#
+# The delay has a median of about 4 days and is never more than 30.
+# Fewer people are reported on Saturdays, and fewer still on Sundays.
+
+days = Date(2026, 1, 5):Day(1):Date(2026, 2, 1)
+
+function by_weekday(law, saturday, sunday)
+    return weekday_effect(
+        truncated(law; upper = 30), [0, 0, 0, 0, 0, saturday, sunday];
+        days, max_delay = 30
+    )
+end
+
+law = LogNormal(1.4, 0.6)
+delay = by_weekday(law, -1.0, -1.5)
+
+# Cases grow by 7% a day.
+# [`delay_on`](@ref) gives the delay for each day, and `get_dist` leaves out the
+# share reported, as everyone in a line list has been reported.
+
+rng = Xoshiro(1)
+people = DataFrame(
+    [
+        (case = day, delay = rand(rng, get_dist(delay_on(delay, day))))
+            for (t, day) in enumerate(days) for _ in 1:round(Int, 10 * 1.07^t)
+    ]
+)
+line_list = @rsubset(people, :case + Day(:delay) <= last(days));
+
+# Those not reported by the last day are not in the line list.
+
+shown = @rtransform(
+    people,
+    :reported = :case + Day(:delay) <= last(days) ? "Yes" : "Not yet"
+)
+draw(
+    data(shown) *
+        mapping(:case, color = :reported => "In the line list") *
+        mapping(stack = :reported) * frequency();
+    axis = (xlabel = "Day of the case", ylabel = "People"),
+    legend = (position = :bottom,)
+)
+
+# Most people from the last few days are missing, and those who are there were
+# reported quickly.
+
+# ## The score
+#
+# Many people share a day, so one distribution is made for each day and not for
+# each person.
+# It is cut at the number of days so far, as no longer delay could have been
+# seen.
+
+by_day = [
+    (g.case[1], g.delay) for g in groupby(line_list, :case)
+]
+
+function cut_score(delay, by_day)
+    return sum(by_day) do (day, delays)
+        so_far = (last(days) - day).value
+        seen = truncated(get_dist(delay_on(delay, day)); upper = so_far)
+        sum(x -> logpdf(seen, x), delays)
+    end
+end
+
+# ## Fit the delay and the effects together
+#
+# `with_priors` gives the delay its priors, and `to_wren` makes it a part of a
+# Wren model.
+# The weekend effects are drawn beside it.
+
+prior = with_priors(
+    LogNormal(1.0, 0.5); mu = Normal(1.0, 0.5), sigma = LogNormal(-0.7, 0.3)
+)
+
+@wren function weekend_model(part, by_day, score)
+    law = delay ~ part
+    saturday ~ Normal(0, 1)
+    sunday ~ Normal(0, 1)
+    @addloglikelihood score(by_weekday(law, saturday, sunday), by_day)
+end
+
+function fit(score)
+    return Wren.nuts(
+        Xoshiro(1), weekend_model(to_wren(prior), by_day, score), 500, 1;
+        init = Xoshiro(2), progress = false
+    )
+end
+chain = fit(cut_score);
+
+# ## The delay
+#
+# `from_inference` gives a delay for each draw.
+
+ts = 0.0:0.1:20.0
+function band(chain, name)
+    fits = from_inference(prior, chain; each = true, prefix = :delay)
+    at = [pdf(fit, t) for t in ts, fit in fits]
+    return DataFrame(
+        t = ts, fit = name,
+        lower = quantile.(eachrow(at), 0.05),
+        upper = quantile.(eachrow(at), 0.95)
+    )
+end
+true_delay = data((t = ts, density = pdf.(law, ts))) * mapping(:t, :density) *
+    visual(Lines, linestyle = :dash)
+
+draw(
+    data(band(chain, "Fitted")) * mapping(:t, :lower, :upper) *
+        visual(Band, alpha = 0.5) + true_delay;
+    axis = (xlabel = "Delay without the weekend effects (days)", ylabel = "Density")
+)
+
+# The band holds 90% of the draws, and the dashed line is the delay the line
+# list was made with.
+
+# ## The weekend effects
+
+draws = vcat(
+    DataFrame(day = "Saturday", effect = vec(chain[@vn(saturday)])),
+    DataFrame(day = "Sunday", effect = vec(chain[@vn(sunday)]))
+)
+used = (day = ["Saturday", "Sunday"], effect = [-1.0, -1.5])
+draw(
+    data(draws) * mapping(:day, :effect) * visual(Violin) +
+        data(used) * mapping(:day, :effect) *
+        visual(Scatter, color = :black, markersize = 14);
+    axis = (xlabel = "", ylabel = "Effect on the logit scale")
+)
+
+# The fit finds fewer reports on both days.
+# The points are the effects the line list was made with.
+
+# ## Without the cut
+#
+# Leaving the cut out treats the people missing from the last days as if there
+# were none.
+
+function uncut_score(delay, by_day)
+    return sum(by_day) do (day, delays)
+        law = get_dist(delay_on(delay, day))
+        sum(x -> logpdf(law, x), delays)
+    end
+end
+uncut = fit(uncut_score);
+
+draw(
+    data(vcat(band(chain, "Cut at the last day"), band(uncut, "Not cut"))) *
+        mapping(:t, :lower, :upper; color = :fit => "Fit") *
+        visual(Band, alpha = 0.5) + true_delay;
+    axis = (xlabel = "Delay without the weekend effects (days)", ylabel = "Density"),
+    legend = (position = :bottom,)
+)
+
+# The fit without the cut makes the delay too short, because long delays from the
+# last days have not been seen yet.
