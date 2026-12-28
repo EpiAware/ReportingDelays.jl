@@ -75,7 +75,7 @@ Other patterns work the same way, and take the result of one another:
 
 - `report_date_effect` changes reporting on given dates, such as a public holiday.
 - `changed_on` switches to another delay from a date.
-- `weekly_batch` holds reports until the next weekly release.
+- `released_on` holds reports until the next open day, such as a weekly release.
 - `thin` says that only a share of cases are ever reported.
 
 If your data have a row for each person, with the days of the case and the report, `delay_on` gives the delay of a case on one date as a Distributions.jl distribution.

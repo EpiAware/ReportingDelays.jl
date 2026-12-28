@@ -34,15 +34,15 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
 # docstrings are defined (see src/docstrings.jl).
 include("docstrings.jl")
 
-export Convolution, changed_on, delay_on, report_date_effect, thin,
-    weekday_effect, weekly_batch
+export Convolution, changed_on, delay_on, released_on, report_date_effect,
+    thin, weekday_effect
 public DelayByDay, report_dates
 
 include("delay_by_day.jl")
 include("masses.jl")
 include("effects.jl")
 include("changed_on.jl")
-include("weekly_batch.jl")
+include("released_on.jl")
 include("thin.jl")
 include("precompile.jl")
 
