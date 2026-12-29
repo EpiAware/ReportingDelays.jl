@@ -12,7 +12,8 @@ It is what you get by adding up each column of [`complete`](@ref), without makin
 # Arguments
 - `rng`: a random number generator, if not the default one.
 - `laws`: a distribution for each count, such as `Poisson.(expected)`, for one draw of the totals.
-  Give a vector of them, one for each draw of a fit, to have the uncertainty of the fit as well.
+  Give an array of them, one for each draw of a fit, to have the uncertainty of the fit as well.
+  It can have any shape, such as iterations by chains.
 - `table`: the counts, with `missing` for those not known yet, as [`reporting_table`](@ref) gives them.
 
 A day can have `missing` in place of its distributions, such as one with too few reports to say anything.
@@ -20,7 +21,7 @@ Its total is then `missing`, even if some of its counts are known.
 
 # Returns
 A vector with a total for each day.
-For a vector of laws, a matrix with a row for each day and a column for each draw.
+For an array of laws, a matrix with a row for each day and a column for each draw, one chain after the other.
 
 # Examples
 
@@ -68,7 +69,7 @@ function final_totals(
     return _final_totals!(totals, rng, laws, table)
 end
 function final_totals(
-        rng::AbstractRNG, laws::AbstractVector{<:_MaybeLaws},
+        rng::AbstractRNG, laws::AbstractArray{<:_MaybeLaws},
         table::AbstractMatrix
     )
     T = _total_type(eltype(laws), table)

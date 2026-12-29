@@ -13,6 +13,8 @@
     want = reduce(hcat, [by_hand(rng, laws) for laws in many])
     @test final_totals(StableRNG(2), many, table) == want
     @test size(final_totals(many[1:0], table)) == (3, 0)
+    # Iterations by chains, one chain after the other.
+    @test final_totals(StableRNG(2), reshape(many, 2, 2), table) == want
     # The mean of the total is what is known and what is expected.
     draws = final_totals(StableRNG(3), fill(laws, 20_000), table)
     @test vec(mean(draws; dims = 2)) ≈ [9, 9 + 1, 4 + 3 + 1] rtol = 0.02
