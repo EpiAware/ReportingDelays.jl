@@ -45,7 +45,7 @@ draw(
 )
 ```
 
-![](iioiegq.png){width=600px height=450px}
+![](tqgaedg.png){width=600px height=450px}
 
 Reports rise after the change, marked by the dashed line, though there are no more cases than before. Late reports of old cases arrive at the same time as quick reports of new ones. Read without the delay, this would look like an outbreak.
 
@@ -75,7 +75,7 @@ draw(
 )
 ```
 
-![](trovhse.png){width=600px height=450px}
+![](cyukcrj.png){width=600px height=450px}
 
 The rise after the change is still there, with a dip each weekend on top.
 
@@ -106,6 +106,6 @@ draw(
 )
 ```
 
-![](mvfbeup.png){width=600px height=450px}
+![](nvzvyxi.png){width=600px height=450px}
 
 Reports settle at the share times the 100 cases a day. The faster delay gives a rise that passes, and the larger share one that stays.

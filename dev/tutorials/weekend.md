@@ -23,7 +23,7 @@ draw(
 )
 ```
 
-![](jtgkgsg.png){width=600px height=450px}
+![](rrfhpcr.png){width=600px height=450px}
 
 The curve is smooth, so any dips in the reports come from the reporting.
 
@@ -58,7 +58,7 @@ draw(
 )
 ```
 
-![](hmmqjep.png){width=600px height=450px}
+![](cdabmiu.png){width=600px height=450px}
 
 A case on a Thursday is less likely to be reported two or three days later, as those days are the weekend, and is most often reported on the Monday, four days later.
 
@@ -85,7 +85,7 @@ draw(
 )
 ```
 
-![](otzuvjd.png){width=600px height=450px}
+![](nfvxjcn.png){width=600px height=450px}
 
 With the effect, reports dip every weekend and catch up on Mondays, so the highest day is a Monday and not the day the plain delay gives.
 
@@ -117,6 +117,6 @@ draw(
 )
 ```
 
-![](zmurfsp.png){width=600px height=450px}
+![](strmfal.png){width=600px height=450px}
 
 The reports missed on the Monday arrive on the Tuesday and the days after.

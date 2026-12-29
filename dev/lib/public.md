@@ -89,6 +89,81 @@ julia> ReportingDelays.DelayByDay(days, [0.5 0.5 0.2; 0.5 0.5 0.8])
 DelayByDay: 0 to 1 days, for cases from 2026-01-05 to 2026-01-07
 ```
 
+## `ReportingTable`
+
+Counts of reports by the day of the case and the days from case to report, as [`reporting_table`](@ref) gives them.
+
+It is a matrix with a row for each delay, from 0 days, and a column for each day of the case, as in [`ReportingDelays.DelayByDay`](@ref).
+A count of 0 says that no reports were made, and `missing` that it is not known yet.
+Working with it, such as `2 .* table`, gives a plain matrix.
+
+# Fields
+- `counts`: the matrix.
+- `days`: the date of the case for each column.
+- `today`: the last date that reports are known for.
+- `left_out`: how many reports known by `today` are not in the table, by reason: `no_date`, `before_case`, `after_max_delay` and `outside_days`.
+  It is empty for a table from [`as_of`](@ref).
+
+# Examples
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> cases = [Date(2026, 1, 5), Date(2026, 1, 5), Date(2026, 1, 7)];
+
+julia> reports = [Date(2026, 1, 5), Date(2026, 1, 6), Date(2026, 1, 7)];
+
+julia> table = reporting_table(
+           cases, reports; today = Date(2026, 1, 7), max_delay = 1);
+
+julia> last(table.days)
+2026-01-07
+```
+
+## `as_of`
+
+Give a reporting table as it stood on an earlier date, with only the reports made by then.
+
+Use it to see how a nowcast would have done: fit to `as_of(table, date)`, and compare with the counts that came in later.
+The days and the longest delay stay the same, so two such tables line up.
+Every count that was not known yet is `missing`, and days after `date` have no counts at all.
+
+It is the table that [`reporting_table`](@ref) gives for the same rows and `days` with `today = date`, apart from the reports that were left out.
+The table does not say when those were made, so none are listed in the result.
+
+# Arguments
+- `table`: a reporting table, from [`reporting_table`](@ref).
+- `date`: the last date to know reports for, from the first day of the table to its `today`.
+
+# Examples
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> cases = Date(2026, 1, 1) .+ Day.([0, 0, 1, 2, 2]);
+
+julia> reports = Date(2026, 1, 1) .+ Day.([0, 1, 2, 2, 3]);
+
+julia> table = reporting_table(
+           cases, reports; today = Date(2026, 1, 4), max_delay = 2);
+
+julia> Matrix(table)
+3×4 Matrix{Union{Missing, Int64}}:
+ 1  0  1         0
+ 1  1  1          missing
+ 0  0   missing   missing
+
+julia> Matrix(as_of(table, Date(2026, 1, 2)))
+3×4 Matrix{Union{Missing, Int64}}:
+ 1         0         missing  missing
+ 1          missing  missing  missing
+  missing   missing  missing  missing
+```
+
+# See also
+- [`reporting_table`](@ref): the table, from a line list.
+- [`final_totals`](@ref): the totals a nowcast expects, to compare with those that came in.
+
 ## `changed_on`
 
 Use one delay for cases before a date and another from that date on, such as when testing got faster.
@@ -130,6 +205,51 @@ julia> delay.chances
 # See also
 - [`weekday_effect`](@ref), [`report_date_effect`](@ref): effects to add to the result.
 - `Convolution(delay)(cases)`: the reports to expect on each day.
+
+## `complete`
+
+Draw the counts that are not known yet, and keep those that are.
+
+This makes a nowcast from the counts a model expects.
+Take the expected counts of one draw from the fit, say how counts vary around them, and `complete` fills in the table.
+Do it for every draw to have the uncertainty of the fit as well.
+
+Each count is drawn on its own.
+If some days run high or low as a whole, that has to be in the expected counts, as it is when they come from a fit.
+
+# Arguments
+- `rng`: a random number generator, if not the default one.
+- `laws`: a distribution for each count, such as `Poisson.(expected)`.
+- `table`: the counts, with `missing` for those not known yet, as [`reporting_table`](@ref) gives them.
+
+# Returns
+A matrix of the size of `table`, with a count everywhere.
+For only the total of each day, use [`final_totals`](@ref).
+
+# Examples
+
+Three counts are still to come, and what is known stays as it is.
+
+```jldoctest
+julia> using ReportingDelays, Distributions
+
+julia> table = [5 7 4; 3 2 missing; 1 missing missing];
+
+julia> expected = [5.0 6.0 5.0; 3.0 3.0 3.0; 1.0 1.0 1.0];
+
+julia> full = complete(Poisson.(expected), table);
+
+julia> full[1:2, 1:2] == table[1:2, 1:2]
+true
+
+julia> any(ismissing, full)
+false
+```
+
+# See also
+- [`final_totals`](@ref): the total for each day, for one draw or many.
+- [`reporting_table`](@ref): the table, from a line list.
+- `logpdf(laws, table)`: the score of the counts that are known.
 
 ## `delay_on`
 
@@ -185,6 +305,65 @@ julia> round.(pdf.(reported, 0:2); digits = 3)
 
 # See also
 - `Convolution(delay)(cases)`: the reports from the cases on every day.
+
+## `final_totals`
+
+Draw the total for each day once every report is in.
+
+A day's total is its known counts, plus a draw for each count that is not known yet.
+It is what you get by adding up each column of [`complete`](@ref), without making the full table.
+
+# Arguments
+- `rng`: a random number generator, if not the default one.
+- `laws`: a distribution for each count, such as `Poisson.(expected)`, for one draw of the totals.
+  Give an array of them, one for each draw of a fit, to have the uncertainty of the fit as well.
+  It can have any shape, such as iterations by chains.
+- `table`: the counts, with `missing` for those not known yet, as [`reporting_table`](@ref) gives them.
+
+A day can have `missing` in place of its distributions, such as one with too few reports to say anything.
+Its total is then `missing`, even if some of its counts are known.
+
+# Returns
+A vector with a total for each day.
+For an array of laws, a matrix with a row for each day and a column for each draw, one chain after the other.
+
+# Examples
+
+The first day is complete, and the other two have counts still to come.
+
+```jldoctest
+julia> using ReportingDelays, Distributions
+
+julia> table = [5 7 4; 3 2 missing; 1 missing missing];
+
+julia> expected = [5.0 6.0 5.0; 3.0 3.0 3.0; 1.0 1.0 1.0];
+
+julia> totals = final_totals(Poisson.(expected), table);
+
+julia> totals[1]
+9
+
+julia> totals[2] >= 9 && totals[3] >= 4
+true
+```
+
+With the expected counts from many draws of a fit, there is a column for each.
+
+```jldoctest
+julia> using ReportingDelays, Distributions
+
+julia> table = [5 7 4; 3 2 missing; 1 missing missing];
+
+julia> fitted = [fill(m, 3, 3) for m in (2.0, 2.5, 3.0, 3.5)];
+
+julia> laws = [Poisson.(expected) for expected in fitted];
+
+julia> size(final_totals(laws, table))
+(3, 4)
+```
+
+# See also
+- [`complete`](@ref): the counts behind the totals.
 
 ## `released_on`
 
@@ -316,6 +495,7 @@ A negative effect puts reports off to later days, a positive one brings them for
 The same number of cases is reported in the end, and cases that are never reported stay that way.
 
 An effect of `-Inf` closes a date.
+Write it as a plain number, as ReverseDiff can give a slope of `NaN` for one worked out as the logarithm of zero.
 A closed date has no reports, and what it held is spread over all the later days that the delay covers, in proportion to what each of them holds.
 To hold reports until the next open day instead, use [`released_on`](@ref).
 On the last day the delay covers there is nowhere to put reports off to, so they are made then, closed or not.
@@ -455,9 +635,18 @@ A nowcast goes the other way and divides the counts by it.
 The `cdf` of a distribution is not this share, as it takes every case to happen at the very start of its day.
 Here a case can happen at any time in its day, as in the rest of the package.
 
+There are two ways to ask for many shares.
+- `reported_by(delay, dates)` gives a table, with every case day against every date.
+- `reported_by(delay, case_days, dates)` gives a list, with one share for each row of a long table, and works out only what those rows read.
+  Use it when the data hold some of the pairs and not all.
+
 # Arguments
 - `delay`: the delay from the case to its report, as [`report_date_effect`](@ref) takes it, or the result of a pattern.
 - `date`: the last date that reports are counted on, on or before the last of `days`.
+  A vector of dates, in any order, gives the shares at each, for a series that was published many times.
+- `case_days`: the day of the cases in each row, with `dates` holding the date for the same row.
+  Rows can be in any order and can repeat.
+  Here a date can be after the last of `days`.
 
 # Keyword Arguments
 - `days`: the dates of the cases, every day in order.
@@ -466,6 +655,8 @@ Here a case can happen at any time in its day, as in the rest of the package.
 
 # Returns
 A vector with a share for each of `days`.
+For a vector of dates, a matrix with a row for each of `days` and a column for each date.
+For `case_days` and `dates`, a vector with a share for each pair.
 
 # Examples
 
@@ -503,9 +694,133 @@ julia> 100 .* reported_by([0.5, 0.3, 0.2], Date(2026, 1, 7); days)
    0.0
 ```
 
+Several dates give a column each, and `cases .* shares` is the series as it stood on each of them.
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> days = Date(2026, 1, 5):Day(1):Date(2026, 1, 8);
+
+julia> 100 .* reported_by([0.5, 0.3, 0.2], days[2:4]; days)
+4×3 Matrix{Float64}:
+ 80.0  100.0  100.0
+ 50.0   80.0  100.0
+  0.0   50.0   80.0
+  0.0    0.0   50.0
+```
+
+A long table has a row for each case day and date it holds, and gets a share for each.
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> days = Date(2026, 1, 5):Day(1):Date(2026, 1, 8);
+
+julia> case_days = days[[1, 2, 2, 4]];
+
+julia> dates = days[[2, 2, 4, 4]];
+
+julia> 100 .* reported_by([0.5, 0.3, 0.2], case_days, dates; days)
+4-element Vector{Float64}:
+  80.0
+  50.0
+ 100.0
+  50.0
+```
+
 # See also
 - `Convolution(delay)(cases)`: the reports to expect on each day of report.
 - [`delay_on`](@ref): the delay of one day, for a line list.
+
+## `reporting_table`
+
+Count reports by the day of the case and the days from case to report, from a line list.
+
+The result is a matrix with a row for each delay, from 0 to `max_delay` days, and a column for each day of the case.
+Every day is there, and two things are kept apart:
+
+- 0: no reports were made with that delay.
+- `missing`: the count is not known yet, as the report would be made after `today`.
+
+Reports after `today` are ignored, so an earlier `today` gives the table as it stood then.
+Other reports that have no place in the table are left out, and it says how many and why.
+It counts by day and not by week, and a report with no case date is only counted as left out.
+
+# Arguments
+- `cases`: the date of the case, for each report.
+- `reports`: the date of the report, in the same order.
+- `counts`: how many reports each row stands for, if not one.
+  They are new reports and not running totals.
+
+# Keyword Arguments
+- `today`: the last date that reports are known for.
+  This is not always the date of the latest report, as there may have been none since.
+- `max_delay`: the longest delay in days, from 0.
+  epinowcast counts the day of the case as one, so its 15 is 14 here.
+- `days`: the dates of the cases, every day in order.
+  By default they run from the first case to `today`.
+  If reports were first collected on some date, start there, as cases before it are only partly seen.
+  Give each group in the data the same days.
+
+# Returns
+A [`ReportingDelays.ReportingTable`](@ref), which works as a matrix.
+It prints its days, and the reports it left out: those with a `missing` date, made before the case, made after `max_delay`, or for a case outside `days`.
+
+# Examples
+
+The last case could still be reported after a day or two.
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> cases = Date(2026, 1, 1) .+ Day.([0, 0, 1, 2, 2]);
+
+julia> reports = Date(2026, 1, 1) .+ Day.([0, 1, 5, 2, 3]);
+
+julia> table = reporting_table(
+           cases, reports; today = Date(2026, 1, 4), max_delay = 2)
+ReportingTable: 0 to 2 days, for cases from 2026-01-01 to 2026-01-04, known to 2026-01-04
+
+julia> Matrix(table)
+3×4 Matrix{Union{Missing, Int64}}:
+ 1  0  1         0
+ 1  0  1          missing
+ 0  0   missing   missing
+```
+
+The report on 6 January is ignored above, and is too late for the table once it is known.
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> cases = Date(2026, 1, 1) .+ Day.([0, 0, 1, 2, 2]);
+
+julia> reports = Date(2026, 1, 1) .+ Day.([0, 1, 5, 2, 3]);
+
+julia> reporting_table(cases, reports; today = Date(2026, 1, 6), max_delay = 2)
+ReportingTable: 0 to 2 days, for cases from 2026-01-01 to 2026-01-06, known to 2026-01-06; left out 1 after `max_delay`
+```
+
+Published totals become new reports first.
+These are the totals for one case date, by report date.
+
+```jldoctest
+julia> totals = [3, 5, 5, 9];
+
+julia> diff([0; totals])
+4-element Vector{Int64}:
+ 3
+ 2
+ 0
+ 4
+```
+
+# See also
+- `logpdf(laws, table)`: the score of the counts that are known, for a fit.
+- `logpdf(delay, table)`: the score of a delay alone.
+- [`complete`](@ref): draw the counts that are not known yet.
+- [`as_of`](@ref): the table as it stood on an earlier date.
+- [`reported_by`](@ref): the share of each day's cases reported so far, for a delay.
 
 ## `thin`
 

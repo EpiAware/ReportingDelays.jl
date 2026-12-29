@@ -54,7 +54,7 @@ draw(
 )
 ```
 
-![](qweixen.png){width=600px height=450px}
+![](qvoewzx.png){width=600px height=450px}
 
 Removals follow the additions by a week or two, with the weekend dips smoothed out, as reports wait different times to be withdrawn.
 
@@ -77,7 +77,7 @@ draw(
 )
 ```
 
-![](qzmpace.png){width=600px height=450px}
+![](ivabzkn.png){width=600px height=450px}
 
 Delays keep the published total below the true one while cases rise. It then goes above, as the errors are still in it, and comes back down to the number of true cases as they are withdrawn.
 
