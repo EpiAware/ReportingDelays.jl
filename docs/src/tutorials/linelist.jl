@@ -4,20 +4,16 @@
 # day they were reported.
 # This tutorial fits the delay and the weekend effects to one together, while
 # reports are still coming in.
+#
+# The example below also uses Distributions, DistributionsInference, Wren,
+# VarNames, Enzyme, ModifiedDistributions, AlgebraOfGraphics, CairoMakie and
+# DataFramesMeta.
 
 using ReportingDelays, Distributions, Dates, Random
 using DistributionsInference, Wren, VarNames, Enzyme
 using DistributionsInference: from_inference, to_wren
 using ModifiedDistributions: get_dist
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
-
-# Besides ReportingDelays, this page loads:
-#
-# - Distributions and ModifiedDistributions, for the delays.
-# - DistributionsInference, Wren, VarNames and Enzyme, to fit them.
-# - AlgebraOfGraphics, CairoMakie and DataFramesMeta, for the plots.
-#
-# [Set up](@ref setup) shows how to get them.
 
 # ## A line list
 #

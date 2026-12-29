@@ -4,13 +4,12 @@
 # it works.
 # This tutorial switches from a slow delay to a fast one and shows what that does
 # to the reports.
+#
+# The example below also uses Distributions, AlgebraOfGraphics, CairoMakie and
+# DataFramesMeta.
 
 using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
-
-# Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics,
-# CairoMakie and DataFramesMeta for the plots.
-# [Set up](@ref setup) shows how to get them.
 
 # ## Two delays and a date
 #
