@@ -42,7 +42,7 @@ draw(
 )
 ```
 
-![](lahdfgw.png){width=600px height=450px}
+![](bxkgdnl.png){width=600px height=450px}
 
 A case on a Monday makes that week's release, three days later, more often than a case on a Wednesday, which has only a day. Most of the Wednesday cases wait for the release after it.
 
@@ -62,7 +62,7 @@ draw(
 )
 ```
 
-![](pmiitjx.png){width=600px height=450px}
+![](rtavper.png){width=600px height=450px}
 
 Each bar is centred on a release and holds the reports made since the one before, shown by the line. The reports made after the last Thursday have not been published yet.
 
@@ -92,7 +92,7 @@ draw(
 )
 ```
 
-![](wyrjebi.png){width=600px height=450px}
+![](tvsjkpx.png){width=600px height=450px}
 
 The release after the gap holds two weeks of reports. With a list of dates, reports made after the last one are never published, so list later releases as well if you need them.
 
@@ -115,6 +115,6 @@ draw(
 )
 ```
 
-![](pxrjfdm.png){width=600px height=450px}
+![](fmoelrg.png){width=600px height=450px}
 
 Nothing comes out on a closed day, and what was held back comes out on the next open one, so the Tuesday after the holiday has three extra days of reports.

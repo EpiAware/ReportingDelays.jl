@@ -12,12 +12,15 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 
 - `Convolution`: The operator that turns cases on each day into the reports to expect on each day,
 - `DelayByDay`: A reporting delay that depends on the day of the case.
+- `ReportingTable`: Counts of reports by the day of the case and the days from case to report, as `reporting_table` gives them.
 - `changed_on`: Use one delay for cases before a date and another from that date on, such as when testing got faster.
+- `complete`: Draw the counts that are not known yet, and keep those that are.
 - `delay_on`: The delay of cases on one date, as a distribution over 0, 1, 2, ...
 - `released_on`: Hold every report until the next open day, such as counts published each Thursday or an office that closes at weekends.
 - `report_date_effect`: Change how likely a case is to be reported on each date, such as fewer reports on a public holiday.
 - `report_dates`: Every date a case on one of `days` can be reported on, from the first day to the longest delay after the last one.
 - `reported_by`: Give the share of each day's cases that are reported by the end of a date.
+- `reporting_table`: Count reports by the day of the case and the days from case to report, from a line list.
 - `thin`: Say that only a share of cases are ever reported, for a delay that depends on the day of the case.
 - `weekday_effect`: Change how likely a case is to be reported on each day of the week, such as fewer reports at weekends.
 
@@ -30,6 +33,7 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 
 - [Overview](tutorials/index.md): These pages are for people who analyse case counts or line lists and know some Julia.
 - [Fitting daily counts with weekend effects](tutorials/counts.md): Most data are a count of reports for each day.
+- [Nowcasting from a line list](tutorials/nowcast.md): The latest cases are always too few, as some have not been reported yet.
 - [Fewer reports at weekends](tutorials/weekend.md): Many surveillance systems report fewer cases at weekends.
 - [Fitting a delay to a line list](tutorials/linelist.md): A line list has a row for each person, with the day they became a case and the day they were reported.
 - [A delay that changed on a date](tutorials/changed.md): Reporting can speed up or slow down, for example when a laboratory changes how it works.

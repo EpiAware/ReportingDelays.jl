@@ -15,7 +15,7 @@ julia --project=docs
 
 ## Where to start
 
-With daily counts, start with [fitting daily counts with weekend effects](/tutorials/counts#counts), which works back from the reports to the cases on each day. With a row for each person, start with [fitting a delay to a line list](/tutorials/linelist#linelist), which estimates a delay and its weekend effects while reports are still coming in.
+With daily counts, start with [fitting daily counts with weekend effects](/tutorials/counts#counts), which works back from the reports to the cases on each day. With a row for each person, start with [fitting a delay to a line list](/tutorials/linelist#linelist), which estimates a delay and its weekend effects while reports are still coming in. To say how many cases there will be once all the reports are in, go to [nowcasting from a line list](/tutorials/nowcast#nowcast).
 
 The other pages each show one pattern, in any order:
 - [Fewer reports at weekends](/tutorials/weekend#weekend) looks at a weekend effect up close and adds a public holiday.
