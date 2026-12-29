@@ -129,3 +129,57 @@ end
     @inferred reporting_table(c, r; today, max_delay = 2, days)
     @inferred reporting_table(c, r; today, max_delay = 2)
 end
+
+@testitem "as_of gives the table of an earlier date" setup = [LineLists] begin
+    cases, reports = line_list(StableRNG(6), 500)
+    days = start:Day(1):today
+    for max_delay in (0, 6)
+        table = reporting_table(cases, reports; today, max_delay, days)
+        for date in (start, start + Day(3), today - Day(8), today)
+            then = as_of(table, date)
+            # The table counted from the rows with that date as `today`.
+            want = reporting_table(
+                cases, reports; today = date, max_delay, days
+            )
+            @test same(then, want)
+            @test then.days == table.days
+            @test then.today == date
+            @test isempty(then.left_out)
+        end
+        # The table given is not changed, and two steps are one.
+        @test same(
+            table, reporting_table(cases, reports; today, max_delay, days)
+        )
+        @test same(
+            as_of(as_of(table, today - Day(2)), today - Day(9)),
+            as_of(table, today - Day(9))
+        )
+    end
+end
+
+@testitem "as_of works with the rest of the package" setup = [
+    LineLists,
+] begin
+    using Distributions
+    cases, reports = line_list(StableRNG(7), 500)
+    table = reporting_table(cases, reports; today, max_delay = 4)
+    date = today - Day(5)
+    then = as_of(table, date)
+    @test string(then) ==
+        "ReportingTable: 0 to 4 days, for cases from $(first(table.days)) " *
+        "to $(last(table.days)), known to $date"
+    laws = Poisson.(fill(2.0, size(table)))
+    known = [logpdf(Poisson(2.0), n) for n in then if !ismissing(n)]
+    @test logpdf(laws, then) ≈ sum(known)
+    @test final_totals(laws, then) isa Vector{Int}
+    @inferred as_of(table, date)
+end
+
+@testitem "as_of errors" setup = [LineLists] begin
+    table = reporting_table([start], [start]; today, max_delay = 1)
+    for date in (start - Day(1), today + Day(1))
+        @test_throws "from $start to $today" as_of(table, date)
+    end
+    @test_throws "such as `as_of(table, Date(2026, 2, 1))`" as_of(table, 3)
+    @test_throws "table from `reporting_table`" as_of(Matrix(table), today)
+end

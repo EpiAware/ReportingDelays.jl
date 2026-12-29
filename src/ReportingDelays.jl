@@ -40,8 +40,9 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
 # docstrings are defined (see src/docstrings.jl).
 include("docstrings.jl")
 
-export Convolution, changed_on, complete, delay_on, final_totals, released_on,
-    report_date_effect, reported_by, reporting_table, thin, weekday_effect
+export Convolution, as_of, changed_on, complete, delay_on, final_totals,
+    released_on, report_date_effect, reported_by, reporting_table, thin,
+    weekday_effect
 public DelayByDay, ReportingTable, report_dates
 
 include("delay_by_day.jl")
@@ -52,6 +53,7 @@ include("released_on.jl")
 include("thin.jl")
 include("reported_by.jl")
 include("reporting_table.jl")
+include("as_of.jl")
 include("score.jl")
 include("complete.jl")
 include("final_totals.jl")
