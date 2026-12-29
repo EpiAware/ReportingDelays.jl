@@ -40,7 +40,6 @@ end
 ] begin
     using ADFixtures: scenarios
     using DifferentiationInterface: unwrap
-    using ADFixtures: poisson_score
     using ForwardDiff: ForwardDiff
     using ReverseDiff: ReverseDiff
 
@@ -59,6 +58,7 @@ end
 # function is run with its vectors, matrix or whole delay from outside the
 # model.
 @testsnippet FixedData begin
+    using ADFixtures: poisson_score
     using Dates: Date, Day, dayofweek
     using DifferentiationInterface: Constant, gradient
     using ForwardDiff: ForwardDiff
