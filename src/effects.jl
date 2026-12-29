@@ -12,6 +12,7 @@ A negative effect puts reports off to later days, a positive one brings them for
 The same number of cases is reported in the end, and cases that are never reported stay that way.
 
 An effect of `-Inf` closes a date.
+Write it as a plain number, as ReverseDiff can give a slope of `NaN` for one worked out as the logarithm of zero.
 A closed date has no reports, and what it held is spread over all the later days that the delay covers, in proportion to what each of them holds.
 To hold reports until the next open day instead, use [`released_on`](@ref).
 On the last day the delay covers there is nowhere to put reports off to, so they are made then, closed or not.
@@ -227,7 +228,7 @@ function _check_reported(p, days)
     return nothing
 end
 
-_by_date(effects::Function, dates) = _one_type(map(effects, dates))
+_by_date(effects::Function, dates) = _settled(_one_type(map(effects, dates)))
 # A function can give a fitted number on some dates and a plain one on others.
 _one_type(x::Vector{T}) where {T} = isconcretetype(T) ? x : _promoted(x)
 function _promoted(x)
@@ -242,9 +243,28 @@ function _by_date(effects::AbstractVector{<:Real}, dates)
                 "$(last(dates)); got $(length(effects))"
         )
     )
-    # A copy, as for a delay given as a vector.
-    return copy(effects)
+    # This makes a copy, as for a delay given as a vector.
+    return _settled(effects)
 end
+@doc raw"""
+The effects, with an infinite one taken as fixed.
+The hazard is flat there, at zero or one, but a slope that came with the infinity is often `NaN` and would spread to the chances.
+"""
+_settled(effects) = map(_settle, effects)
+# Plain numbers take a branch, as `forward_differentiated` is slow in Enzyme.
+_settle(x::Union{AbstractFloat, Integer}) = _fixed_if_infinite(x)
+_settle(x::Real) = forward_differentiated(_fixed_if_infinite, _Effect(x))
+_fixed_if_infinite(effect) = _fixed_if_infinite(effect.value)
+_fixed_if_infinite(x::Real) = isinf(primal(x)) ? oftype(x, primal(x)) : x
+
+@doc raw"""
+One effect, in a type of its own so that a compiled ReverseDiff tape looks at it again on every replay.
+"""
+struct _Effect{T <: Real}
+    value::T
+end
+map_params(f::F, effect::_Effect) where {F} = _Effect(f(effect.value))
+
 function _by_date(effects, dates)
     throw(
         ArgumentError(

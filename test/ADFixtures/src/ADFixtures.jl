@@ -12,7 +12,7 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using Dates: Date, Day, Thursday, dayofweek
-using Distributions: LogNormal, Poisson, logpdf
+using Distributions: Binomial, LogNormal, Poisson, logpdf
 using EpiAwareADTools: truncated_ad_safe
 using ModifiedDistributions: thin
 using ReportingDelays: Convolution, changed_on, delay_on, report_date_effect,
@@ -213,6 +213,36 @@ function _closed(θ)
 end
 _delay_alone(θ) = logpdf(_closed(θ), SPREAD)
 
+# Two closed days, one of them the last of the table, so that its cases have no
+# chance of a report yet. The effect is infinite with a slope of its own.
+const SHUT = (HOLIDAY, last(DAYS))
+const OPENED = [
+    (day, day + Day(d)) for day in DAYS for d in 0:5 if day + Day(d) ∉ SHUT
+]
+const QUIET = reporting_table(
+    first.(OPENED), last.(OPENED), [1 + i % 5 for i in eachindex(OPENED)];
+    today = last(DAYS), max_delay = 5, days = DAYS
+)
+function _shut(θ)
+    delay = truncated_ad_safe(LogNormal(θ[1], exp(θ[2])); upper = 5)
+    effect(date) = date in SHUT ? -Inf * one(θ[3]) :
+        θ[3] * (dayofweek(date) > 5)
+    return report_date_effect(delay, effect; days = DAYS, max_delay = 5)
+end
+_shut_alone(θ) = logpdf(_shut(θ), QUIET)
+function _shut_nowcast(θ, cases)
+    return poisson_score(_shut(θ).chances .* exp.(cases)', QUIET)
+end
+
+# Known numbers of cases, with none on the last day, where a report is certain.
+# That chance is worked out from what is fitted, and is always exactly one.
+const TRIALS = [day == last(DAYS) ? 0 : 30 for day in DAYS]
+function _shut_binomial(θ)
+    certain = [exp(θ[3]) / exp(θ[3])]
+    delay = changed_on(_shut(θ), last(DAYS) => certain)
+    return logpdf(Binomial.(TRIALS', delay.chances), QUIET)
+end
+
 # Models that give reports a delay with no chance, and a point for each: a
 # report on the closed day, and a delay so long that nothing is seen so far.
 function impossible_delays()
@@ -308,6 +338,15 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             (
                 "rows of a long table", _listed, [1.0, -0.7, -1.0, -0.5],
                 (Constant(cases),),
+            ),
+            ("closed days, delay alone", _shut_alone, [1.0, -0.7, -1.0], ()),
+            (
+                "closed days, nowcast", _shut_nowcast, [1.0, -0.7, -1.0],
+                (Constant(cases),),
+            ),
+            (
+                "closed days, known cases", _shut_binomial,
+                [1.0, -0.7, -1.0], (),
             ),
             ("delay alone", _delay_alone, [1.0, -0.7, -1.0, -0.5], ()),
             (

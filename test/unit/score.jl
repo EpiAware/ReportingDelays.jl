@@ -107,3 +107,73 @@ end
     )
     @inferred logpdf(delay, table)
 end
+
+@testitem "Days with no reports leave the slope alone" setup = [
+    DelayAlone,
+] begin
+    using ForwardDiff: ForwardDiff
+    # One closed day in the middle, and the last day of the table.
+    shut = (days[10], last(days))
+    rows = [
+        (day, day + Day(d)) for day in days for d in 0:4 if day + Day(d) ∉ shut
+    ]
+    table = reporting_table(
+        first.(rows), last.(rows), [1 + i % 4 for i in eachindex(rows)];
+        today, max_delay = 4, days
+    )
+    law(θ) = truncated(LogNormal(θ[1], exp(θ[2])); upper = 4)
+    # Every way to write it: a plain number, and ones with a slope of `NaN`.
+    closings = (
+        θ -> -Inf, θ -> -Inf * one(θ[3]), θ -> θ[3] - Inf,
+        θ -> log(0 * exp(θ[3])),
+    )
+    shut_by(closed) = θ -> report_date_effect(
+        law(θ),
+        date -> date in shut ? closed(θ) : θ[3] * (dayofweek(date) > 5);
+        days, max_delay = 4
+    )
+    scores = (
+        by -> logpdf(by, table),
+        by -> logpdf(Poisson.(20 .* by.chances), table),
+        by -> logpdf(NegativeBinomial.(5, 1 ./ (1 .+ 4 .* by.chances)), table),
+        by -> logpdf(Binomial.(20, by.chances), table),
+    )
+    θ = [0.8, -0.6, -0.9]
+    for score in scores
+        plain = θ -> score(shut_by(closings[1])(θ))
+        # Differences of the score itself, on both sides of each parameter.
+        want = map(eachindex(θ)) do i
+            h = 1.0e-5 .* (eachindex(θ) .== i)
+            (plain(θ .+ h) - plain(θ .- h)) / 2.0e-5
+        end
+        for closed in closings
+            by = shut_by(closed)
+            @test score(by(θ)) ≈ plain(θ)
+            slope = ForwardDiff.gradient(θ -> score(by(θ)), θ)
+            @test slope ≈ want rtol = 1.0e-5
+        end
+    end
+    # A report on a closed day is still impossible.
+    seen = reporting_table([days[10]], [days[10]]; today, max_delay = 4, days)
+    for score in (
+            by -> logpdf(by, seen), by -> logpdf(Poisson.(by.chances), seen),
+            by -> logpdf(Binomial.(20, by.chances), seen),
+        )
+        @test score(shut_by(closings[1])(θ)) == -Inf
+    end
+end
+
+@testitem "A count of zero scores as its distribution says" begin
+    using Dates, Distributions
+    day = Date(2026, 1, 5)
+    table = reporting_table(
+        Date[], Date[]; today = day, max_delay = 0, days = day:Day(1):day
+    )
+    for law in (
+            Poisson(0.0), Poisson(2.5), Poisson(3), Binomial(4, 0.0),
+            Binomial(4, 0.3), Binomial(4, 1.0), Binomial(0, 1.0),
+            Binomial(0, 0.0), Geometric(0.3),
+        )
+        @test logpdf(fill(law, 1, 1), table) ≈ logpdf(law, 0) atol = 1.0e-12
+    end
+end
