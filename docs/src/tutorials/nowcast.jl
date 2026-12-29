@@ -114,18 +114,15 @@ chain = Wren.nuts(
 
 # ## The nowcast
 #
-# `complete` takes the same distributions, keeps the known counts and draws the
-# others.
+# `final_totals` takes the same distributions, keeps the known counts and draws
+# the others.
 # Each draw of the fit gives a total for every day.
 
-totals = [
-    vec(sum(complete(Xoshiro(i), Poisson.(expected), table); dims = 1))
-        for (i, expected) in enumerate(chain[@vn(expected)])
-]
-at = reduce(hcat, totals)
+laws = [Poisson.(expected) for expected in chain[@vn(expected)]]
+totals = final_totals(Xoshiro(1), laws, table)
 band = DataFrame(
-    day = days, lower = quantile.(eachrow(at), 0.05),
-    upper = quantile.(eachrow(at), 0.95)
+    day = days, lower = quantile.(eachrow(totals), 0.05),
+    upper = quantile.(eachrow(totals), 0.95)
 )
 draw(
     bars + data(band) * mapping(:day, :lower, :upper) *
