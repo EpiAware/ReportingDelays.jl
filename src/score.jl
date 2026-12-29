@@ -55,7 +55,11 @@ function _score_count(law::Poisson, count)
 end
 function _score_count(law::Binomial, count)
     iszero(count) || return logpdf(law, count)
-    return ntrials(law) * log1p(-succprob(law))
+    n, p = ntrials(law), succprob(law)
+    # With no trials the count is certain, and the logarithm of `1 - p` may not
+    # be finite, so it is not worked out.
+    iszero(n) && return zero(p)
+    return n * log1p(-p)
 end
 
 function logpdf(laws::AbstractArray{<:Real}, table::ReportingTable)

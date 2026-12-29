@@ -171,7 +171,8 @@ end
     )
     for law in (
             Poisson(0.0), Poisson(2.5), Poisson(3), Binomial(4, 0.0),
-            Binomial(4, 0.3), Binomial(4, 1.0), Geometric(0.3),
+            Binomial(4, 0.3), Binomial(4, 1.0), Binomial(0, 1.0),
+            Binomial(0, 0.0), Geometric(0.3),
         )
         @test logpdf(fill(law, 1, 1), table) ≈ logpdf(law, 0) atol = 1.0e-12
     end
