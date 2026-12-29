@@ -1,0 +1,53 @@
+# ReportingDelays.jl
+
+> Build reporting delays that change with the date, such as fewer reports at weekends, and fit them inside your own model.
+
+Base URL: https://reportingdelays.epiaware.org/previews/PR5/
+
+Repository: https://github.com/EpiAware/ReportingDelays.jl. Load only the individual `.md` pages needed for your task, or query live installed docstrings with `@doc ReportingDelays.<symbol>`.
+
+### Public API
+
+Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc ReportingDelays.<symbol>`.
+
+- `Convolution`: The operator that turns cases on each day into the reports to expect on each day,
+- `DelayByDay`: A reporting delay that depends on the day of the case.
+- `changed_on`: Use one delay for cases before a date and another from that date on, such as when testing got faster.
+- `delay_on`: The delay of cases on one date, as a distribution over 0, 1, 2, ...
+- `released_on`: Hold every report until the next open day, such as counts published each Thursday or an office that closes at weekends.
+- `report_date_effect`: Change how likely a case is to be reported on each date, such as fewer reports on a public holiday.
+- `report_dates`: Every date a case on one of `days` can be reported on, from the first day to the longest delay after the last one.
+- `reported_by`: Give the share of each day's cases that are reported by the end of a date.
+- `thin`: Say that only a share of cases are ever reported, for a delay that depends on the day of the case.
+- `weekday_effect`: Change how likely a case is to be reported on each day of the week, such as fewer reports at weekends.
+
+## Overview
+
+- [Home](index.md): Build reporting delays that change with the date, such as fewer reports at weekends, and fit them inside your own model.
+- [Release notes](release-notes.md): Every release of this package is published as a GitHub release.
+
+## Tutorials
+
+- [Overview](tutorials/index.md): These pages are for people who analyse case counts or line lists and know some Julia.
+- [Fitting daily counts with weekend effects](tutorials/counts.md): Most data are a count of reports for each day.
+- [Fewer reports at weekends](tutorials/weekend.md): Many surveillance systems report fewer cases at weekends.
+- [Fitting a delay to a line list](tutorials/linelist.md): A line list has a row for each person, with the day they became a case and the day they were reported.
+- [A delay that changed on a date](tutorials/changed.md): Reporting can speed up or slow down, for example when a laboratory changes how it works.
+- [Counts published once a week](tutorials/batch.md): Some systems collect reports every day but publish them once a week.
+- [Reports that are later withdrawn](tutorials/withdrawn.md): Some reports turn out to be wrong, such as duplicates, and are taken out again.
+
+## Reference
+
+- [Public API](lib/public.md): Full public API reference for ReportingDelays.jl.
+- [Internal API](lib/internals.md): Internal implementation documentation for ReportingDelays.jl.
+
+## Benchmarks
+
+- [AD comparison](benchmarks/ad-comparison.md): What each AD backend costs on ReportingDelays.jl's shared AD scenario set.
+
+## Development
+
+- [Overview](developer/index.md): This page is for anyone working on `ReportingDelays` itself.
+- [Contributing](developer/contributing.md): This page is for anyone opening an issue or pull request on `ReportingDelays`.
+- [Release process](developer/release-process.md): This page is for maintainers releasing a new version of `ReportingDelays`.
+

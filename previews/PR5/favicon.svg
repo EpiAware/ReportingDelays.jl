@@ -1,0 +1,23 @@
+<!-- ReportingDelays.jl favicon: the reporting triangle in sky, its latest
+     reports in rose and those still to come faint, drawn for 16 to 48 px.
+     Regenerate favicon.ico after editing:
+       for s in 16 32 48; do convert -background none -density 384 favicon.svg -resize ${s}x${s} $s.png; done
+       convert 16.png 32.png 48.png favicon.ico && rm 16.png 32.png 48.png -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="ReportingDelays.jl favicon">
+  <title>ReportingDelays.jl favicon</title>
+  <g fill="#0ea5e9">
+    <rect x="2" y="2" width="8" height="8" rx="1.5"/>
+    <rect x="12" y="2" width="8" height="8" rx="1.5"/>
+    <rect x="2" y="12" width="8" height="8" rx="1.5"/>
+  </g>
+  <g fill="#db2777">
+    <rect x="22" y="2" width="8" height="8" rx="1.5"/>
+    <rect x="12" y="12" width="8" height="8" rx="1.5"/>
+    <rect x="2" y="22" width="8" height="8" rx="1.5"/>
+  </g>
+  <g fill="#94a3b8" opacity="0.4">
+    <rect x="22" y="12" width="8" height="8" rx="1.5"/>
+    <rect x="12" y="22" width="8" height="8" rx="1.5"/>
+    <rect x="22" y="22" width="8" height="8" rx="1.5"/>
+  </g>
+</svg>
