@@ -20,6 +20,7 @@ julia --project=docs
 
 With daily counts, start with [fitting daily counts with weekend effects](@ref counts), which works back from the reports to the cases on each day.
 With a row for each person, start with [fitting a delay to a line list](@ref linelist), which estimates a delay and its weekend effects while reports are still coming in.
+To say how many cases there will be once all the reports are in, go to [nowcasting from a line list](@ref nowcast).
 
 The other pages each show one pattern, in any order:
 

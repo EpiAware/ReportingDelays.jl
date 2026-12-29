@@ -12,11 +12,11 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using Dates: Date, Day, Thursday, dayofweek
-using Distributions: LogNormal, logpdf
+using Distributions: LogNormal, Poisson, logpdf
 using EpiAwareADTools: truncated_ad_safe
 using ModifiedDistributions: thin
 using ReportingDelays: Convolution, changed_on, delay_on, report_date_effect,
-    released_on, reported_by, weekday_effect
+    released_on, reported_by, reporting_table, weekday_effect
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios, reference_skip_scenarios
@@ -144,6 +144,28 @@ function _filling_in(θ, cases)
     return _score(exp.(cases) .* now) + _score(exp.(cases) .* before)
 end
 
+# A table of counts, with some not known yet.
+const TABLE = reporting_table(
+    [day for day in DAYS for _ in 1:4],
+    [day + Day(d) for day in DAYS for d in (0, 1, 2, 4)],
+    [2 + (3t + d) % 7 for t in eachindex(DAYS) for d in 1:4];
+    today = last(DAYS), max_delay = 5
+)
+
+# A nowcast: the counts expected for every day and delay, scored where they are
+# known.
+function _nowcast(θ, cases)
+    delay = truncated_ad_safe(LogNormal(θ[1], exp(θ[2])); upper = 5)
+    weekly = weekday_effect(
+        delay, _week(θ[3], θ[4]); days = DAYS, max_delay = 5
+    )
+    expected = weekly.chances .* exp.(cases)'
+    return sum(
+        logpdf(Poisson(m), n) for (m, n) in zip(expected, TABLE)
+            if !ismissing(n)
+    )
+end
+
 # A share reported that changes over the days, before a weekend effect.
 function _shares(θ, cases)
     delay = changed_on(
@@ -216,6 +238,10 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             ),
             (
                 "counts filling in", _filling_in, [1.0, -0.7, -1.0, -0.5],
+                (Constant(cases),),
+            ),
+            (
+                "nowcast", _nowcast, [1.0, -0.7, -1.0, -0.5],
                 (Constant(cases),),
             ),
             (

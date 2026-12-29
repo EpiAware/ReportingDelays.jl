@@ -76,10 +76,11 @@ Other patterns work the same way, and take the result of one another:
 - `thin` says that only a share of cases are ever reported.
 
 `reported_by` gives the share of each day's cases that are reported by a date, for counts that are still filling in.
+For a nowcast, `reporting_table` counts the reports in a line list by day and delay, and `complete` draws those still to come.
 
 If your data have a row for each person, with the days of the case and the report, `delay_on` gives the delay of a case on one date as a Distributions.jl distribution.
 
-The [tutorials](https://reportingdelays.epiaware.org/dev/tutorials/) start with fitting daily counts, and one fits a delay to a line list.
+The [tutorials](https://reportingdelays.epiaware.org/dev/tutorials/) start with fitting daily counts, and others fit a delay to a line list and make a nowcast from one.
 
 ## Related packages
 
@@ -87,6 +88,7 @@ The [tutorials](https://reportingdelays.epiaware.org/dev/tutorials/) start with 
 - [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/dev/) turns a delay into daily chances, and its `Convolution` turns cases into reports.
 - [CensoredDistributions.jl](https://censoreddistributions.epiaware.org/stable/) allows for events and reports known only to the day.
 - [epinowcast](https://package.epinowcast.org/) is the R package whose model of report date effects this follows, for nowcasting.
+- [baselinenowcast](https://baselinenowcast.epinowcast.org/) is an R package for nowcasts from a table of counts by day and delay.
 - [primarycensored](https://primarycensored.epinowcast.org/) and [epidist](https://epidist.epinowcast.org/) are the R packages behind the daily chances and the estimation of delays.
 
 ## Where to learn more

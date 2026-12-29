@@ -17,7 +17,7 @@ const LIGHT_TUTORIALS = String["weekend.jl", "changed.jl", "batch.jl", "withdraw
 # in a fresh subprocess so native/memory state cannot accumulate. The
 # kit-managed AD-comparison page is registered in `HEAVY_BENCHMARKS` below
 # instead, so this list starts empty and is yours to fill.
-const HEAVY_TUTORIALS = String["counts.jl", "linelist.jl"]
+const HEAVY_TUTORIALS = String["nowcast.jl", "counts.jl", "linelist.jl"]
 
 # Where tutorial `.jl` sources and rendered `.md` pages live, relative to
 # `docs/src`. The standard is `"tutorials"`; tutorials sit in its sub-folders.
@@ -28,6 +28,7 @@ const TUTORIALS_SUBDIR = "tutorials"
 # Preserve the tutorial's `@id` in the heading (e.g. `"# [Title](@id
 # my-anchor)"`) so cross-references still resolve in a fast build.
 const TUTORIAL_STUBS = Pair{String, String}[
+    "nowcast.md" => "# [Nowcasting from a line list](@id nowcast)",
     "counts.md" => "# [Fitting daily counts with weekend effects](@id counts)",
     "linelist.md" => "# [Fitting a delay to a line list](@id linelist)",
 ]
@@ -226,6 +227,7 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # relative path (`"getting-started/first-fit.jl"`).
 const TUTORIALS = Pair{String, Any}[
     "Fitting daily counts with weekend effects" => "counts.md",
+    "Nowcasting from a line list" => "nowcast.md",
     "Fewer reports at weekends" => "weekend.md",
     "Fitting a delay to a line list" => "linelist.md",
     "A delay that changed on a date" => "changed.md",

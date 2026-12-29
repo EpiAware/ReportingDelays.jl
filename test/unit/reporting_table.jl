@@ -1,0 +1,131 @@
+@testsnippet LineLists begin
+    using Dates, StableRNGs
+    start = Date(2026, 1, 5)
+    today = Date(2026, 2, 8)
+    # Rows of every kind, in no order.
+    function line_list(rng, n)
+        cases = Union{Missing, Date}[start + Day(rand(rng, 0:34)) for _ in 1:n]
+        reports = Union{Missing, Date}[c + Day(rand(rng, -1:12)) for c in cases]
+        cases[rand(rng, 1:n, 5)] .= missing
+        reports[rand(rng, 1:n, 5)] .= missing
+        return cases, reports
+    end
+    same(a, b) = size(a) == size(b) && all(isequal.(a, b))
+end
+
+@testitem "The table is a count of the rows" setup = [LineLists] begin
+    cases, reports = line_list(StableRNG(1), 400)
+    for now in (today, today - Day(9), today + Day(3)), max_delay in (0, 4, 8)
+        days = (start + Day(2)):Day(1):(today - Day(1))
+        table = reporting_table(cases, reports; today = now, max_delay, days)
+        # Each cell counted from the rows on its own.
+        by_hand = [
+            day + Day(d) > now ? missing :
+                count(zip(cases, reports)) do (c, r)
+                    isequal(c, day) && isequal(r, day + Day(d))
+            end for d in 0:max_delay, day in days
+        ]
+        @test same(table, by_hand)
+        # Every report known by then is in the table or left out.
+        known = count(r -> ismissing(r) || r <= now, reports)
+        @test sum(skipmissing(table)) + sum(table.left_out) == known
+    end
+end
+
+@testitem "Reports are left out for one reason each" setup = [LineLists] begin
+    days = start:Day(1):today
+    rows = [
+        (missing, start), (start, missing), (start + Day(3), start),
+        (start, start + Day(5)), (start - Day(1), start), (start, start),
+        (start, today + Day(1)),
+    ]
+    table = reporting_table(first.(rows), last.(rows); today, max_delay = 4)
+    @test table.left_out ==
+        (; no_date = 2, before_case = 1, after_max_delay = 1, outside_days = 0)
+    @test first(table.days) == start - Day(1)
+    table = reporting_table(
+        first.(rows), last.(rows); today, max_delay = 4, days
+    )
+    @test table.left_out.outside_days == 1
+    @test sum(skipmissing(table)) == 1
+    @test occursin("left out 2 with no date, 1 before the case", string(table))
+end
+
+@testitem "Ways to the same table" setup = [LineLists] begin
+    cases, reports = line_list(StableRNG(2), 500)
+    max_delay = 6
+    whole = reporting_table(cases, reports; today, max_delay)
+    # An earlier date is the rows that were there then.
+    then = today - Day(8)
+    kept = [ismissing(r) || r <= then for r in reports]
+    @test same(
+        reporting_table(cases, reports; today = then, max_delay),
+        reporting_table(cases[kept], reports[kept]; today = then, max_delay)
+    )
+    # Groups on the same days add up to the whole.
+    group = rand(StableRNG(3), 1:3, length(cases))
+    parts = [
+        reporting_table(
+            cases[group .== g], reports[group .== g];
+            today, max_delay, days = whole.days
+        ) for g in 1:3
+    ]
+    @test same(sum(parts), whole)
+    # Rows that are already counted.
+    rows = collect(zip(cases, reports))
+    each = unique(rows)
+    counts = [count(isequal(row), rows) for row in each]
+    counted = reporting_table(
+        first.(each), last.(each), counts; today, max_delay
+    )
+    @test same(counted, whole)
+    @test counted.left_out == whole.left_out
+end
+
+@testitem "The table is a matrix that knows its days" setup = [LineLists] begin
+    cases, reports = line_list(StableRNG(4), 100)
+    table = reporting_table(cases, reports; today, max_delay = 5)
+    @test table isa AbstractMatrix{Union{Missing, Int}}
+    @test Matrix(table) isa Matrix{Union{Missing, Int}}
+    @test 2 .* table isa Matrix
+    @test table.today == today
+    # The layout is that of a delay by day.
+    delay = weekday_effect(fill(1 / 6, 6), zeros(7); table.days)
+    @test size(delay.chances) == size(table)
+    # A share seen of zero is a day with nothing known.
+    @test (reported_by(delay, today) .> 0) ==
+        [any(!ismissing, column) for column in eachcol(table)]
+    tidy = reporting_table([start], [start]; today, max_delay = 1)
+    @test !occursin("left out", string(tidy))
+end
+
+@testitem "reporting_table errors and types" setup = [LineLists] begin
+    c, r = [start], [start + Day(1)]
+    @test_throws "last date that reports are known" reporting_table(
+        c, r; today = 3, max_delay = 2
+    )
+    @test_throws "number of days from 0" reporting_table(
+        c, r; today, max_delay = -1
+    )
+    @test_throws "got 1 cases and 2 reports" reporting_table(
+        c, [r; r]; today, max_delay = 2
+    )
+    @test_throws "one count" reporting_table(
+        c, r, [1, 2]; today, max_delay = 2
+    )
+    @test_throws "Date.(cases)" reporting_table(
+        ["2026-01-05"], r; today, max_delay = 2
+    )
+    @test_throws "give `days`" reporting_table(
+        c, r; today = start, max_delay = 2
+    )
+    @test_throws "every day in order" reporting_table(
+        c, r; today, max_delay = 2, days = [start, start + Day(2)]
+    )
+    @test_throws "accumulate(min" reporting_table(
+        c, r, [-2]; today, max_delay = 2
+    )
+    days = start:Day(1):today
+    @inferred reporting_table(c, r; today, max_delay = 2, days)
+    @inferred reporting_table(c, r; today, max_delay = 2)
+end
