@@ -48,11 +48,7 @@ function as_of(table::ReportingTable, date::Date)
                 "$(table.today), so give a date from then; got $date"
         )
     )
-    then = ReportingTable(copy(table.reported), table.days, date, (;))
-    for t in axes(then, 2)
-        then.reported[(_known(then, t) + 1):end, t] .= 0
-    end
-    return then
+    return _reporting_table(copy(table.zero_filled), table.days, date, (;))
 end
 function as_of(table, date)
     throw(

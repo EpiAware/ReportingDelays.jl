@@ -41,7 +41,7 @@ function logpdf(
     none = zero(logpdf(first(laws), 0))
     total = none + none
     for t in axes(table, 2), d in 1:_known(table, t)
-        total += _score_count(laws[d, t], table.reported[d, t])
+        total += _score_count(laws[d, t], table.zero_filled[d, t])
     end
     return total
 end
@@ -147,7 +147,7 @@ function logpdf(delay::DelayByDay, table::ReportingTable)
     for t in axes(table, 2)
         chances = _Chances(delay.chances[:, t])
         total += forward_differentiated(
-            _score_day, chances, Constant(table.reported), Constant(t),
+            _score_day, chances, Constant(table.zero_filled), Constant(t),
             Constant(_known(table, t))
         )
     end

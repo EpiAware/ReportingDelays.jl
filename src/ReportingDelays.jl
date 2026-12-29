@@ -43,7 +43,7 @@ include("docstrings.jl")
 export Convolution, as_of, changed_on, complete, delay_on, final_totals,
     released_on, report_date_effect, reported_by, reporting_table, thin,
     weekday_effect
-public DelayByDay, ReportingTable, report_dates
+public DelayByDay, ReportingTable, known_counts, report_dates
 
 include("delay_by_day.jl")
 include("masses.jl")

@@ -6,10 +6,11 @@ A count of 0 says that no reports were made, and `missing` that it is not known 
 Working with it, such as `2 .* table`, gives a plain matrix.
 
 # Fields
-- `reported`: the counts as plain numbers, with 0 for those not known yet.
-  Read the table itself to tell the two apart.
 - `days`: the date of the case for each column.
 - `today`: the last date that reports are known for.
+- `zero_filled`: not for reading.
+  It holds the counts as plain numbers, and a 0 in it can also mean that the count is not known yet.
+  Read the table itself, or [`known_counts`](@ref ReportingDelays.known_counts) for the plain numbers of one day.
 - `left_out`: how many reports known by `today` are not in the table, by reason: `no_date`, `before_case`, `after_max_delay` and `outside_days`.
   It is empty for a table from [`as_of`](@ref).
 
@@ -32,23 +33,43 @@ julia> last(table.days)
 struct ReportingTable{
         T <: Real, V <: AbstractVector{Date}, L <: NamedTuple,
     } <: AbstractMatrix{Union{Missing, T}}
-    "The counts, delay × day of the case, with 0 for those not known yet."
+    "Not for reading: the counts, with 0 also for those not known yet."
     # Plain numbers, as an array that can hold `missing` can give wrong
-    # gradients. `today` says which are known.
-    reported::Matrix{T}
+    # gradients. `days` and `today` say which are known.
+    zero_filled::Matrix{T}
     "The dates of the cases, every day in order."
     days::V
     "The last date that reports are known for."
     today::Date
     "How many reports known by `today` are not in the table, for each reason."
     left_out::L
+
+    function ReportingTable(args...)
+        throw(
+            ArgumentError(
+                "make a table with `reporting_table`, which knows which " *
+                    "counts are not known yet"
+            )
+        )
+    end
+    # For counts worked out here. What is not known by `today` is set to zero,
+    # so that a table never holds a report from after it.
+    global function _reporting_table(
+            counts::Matrix{T}, days::V, today, left_out::L
+        ) where {T, V, L}
+        table = new{T, V, L}(counts, days, today, left_out)
+        for t in axes(counts, 2)
+            counts[(_known(table, t) + 1):end, t] .= zero(T)
+        end
+        return table
+    end
 end
 
-Base.size(table::ReportingTable) = size(table.reported)
+Base.size(table::ReportingTable) = size(table.zero_filled)
 Base.@propagate_inbounds function Base.getindex(
         table::ReportingTable, i::Int, j::Int
     )
-    count = table.reported[i, j]
+    count = table.zero_filled[i, j]
     return i <= _known(table, j) ? count : missing
 end
 
@@ -57,6 +78,43 @@ How many delays are known for the case day in column `t`, from delay 0.
 """
 function _known(table, t)
     return clamp((table.today - table.days[t]).value + 1, 0, size(table, 1))
+end
+
+@doc raw"""
+The counts known so far for the case day in column `t` of a reporting table, from delay 0, as plain numbers.
+
+There are as many as there are known delays, and none for a day after the table's `today`.
+Use it to work with a table without `missing`, such as in a model of your own.
+
+# Arguments
+- `table`: a reporting table, from [`reporting_table`](@ref).
+- `t`: the column of the day, so that the day is `table.days[t]`.
+
+# Returns
+A view of the table's own numbers, so copy it before you change it.
+
+# Examples
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> days = Date(2026, 1, 1):Day(1):Date(2026, 1, 3);
+
+julia> table = reporting_table(days, days; today = last(days), max_delay = 2);
+
+julia> [collect(ReportingDelays.known_counts(table, t)) for t in 1:3]
+3-element Vector{Vector{Int64}}:
+ [1, 0, 0]
+ [1, 0]
+ [1]
+```
+
+# See also
+- [`reporting_table`](@ref): the table, from a line list.
+"""
+function known_counts(table::ReportingTable, t::Integer)
+    checkbounds(table, :, t)
+    return view(table.zero_filled, 1:_known(table, t), t)
 end
 
 function Base.show(io::IO, table::ReportingTable)
@@ -216,7 +274,7 @@ function _fill_table(cases, reports, counts, days, today, max_delay)
     end
     _check_counts(table, days)
     left_out = (; no_date, before_case, after_max_delay, outside_days)
-    return ReportingTable(table, days, today, left_out)
+    return _reporting_table(table, days, today, left_out)
 end
 
 _count_type(::Nothing) = Int
