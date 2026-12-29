@@ -21,6 +21,7 @@ Here a case can happen at any time in its day, as in the rest of the package.
 # Arguments
 - `delay`: the delay from the case to its report, as [`report_date_effect`](@ref) takes it, or the result of a pattern.
 - `date`: the last date that reports are counted on, on or before the last of `days`.
+  A vector of dates, in any order, gives the shares at each, for a series that was published many times.
 
 # Keyword Arguments
 - `days`: the dates of the cases, every day in order.
@@ -29,6 +30,7 @@ Here a case can happen at any time in its day, as in the rest of the package.
 
 # Returns
 A vector with a share for each of `days`.
+For a vector of dates, a matrix with a row for each of `days` and a column for each date.
 
 # Examples
 
@@ -66,6 +68,21 @@ julia> 100 .* reported_by([0.5, 0.3, 0.2], Date(2026, 1, 7); days)
    0.0
 ```
 
+Several dates give a column each, and `cases .* shares` is the series as it stood on each of them.
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> days = Date(2026, 1, 5):Day(1):Date(2026, 1, 8);
+
+julia> 100 .* reported_by([0.5, 0.3, 0.2], days[2:4]; days)
+4×3 Matrix{Float64}:
+ 80.0  100.0  100.0
+ 50.0   80.0  100.0
+  0.0   50.0   80.0
+  0.0    0.0   50.0
+```
+
 # See also
 - `Convolution(delay)(cases)`: the reports to expect on each day of report.
 - [`delay_on`](@ref): the delay of one day, for a line list.
@@ -74,16 +91,26 @@ function reported_by(
         delay, date::Date; days = _days(delay), max_delay = nothing
     )
     p = _chances(delay, days, max_delay)
-    date <= last(days) || throw(
-        ArgumentError(
-            "`date` is after the last of `days`, $(last(days)); got $date, " *
-                "so give `days` that run to it"
-        )
-    )
+    _check_by(date, days)
     # Going back from the reports to the cases adds up, for each case, the
     # chance of every report date that counts.
     counted = [float(day <= date) for day in days]
     return transpose(_convolution(p))(counted)
+end
+function reported_by(
+        delay, dates::AbstractVector{Date};
+        days = _days(delay), max_delay = nothing
+    )
+    p = _chances(delay, days, max_delay)
+    foreach(date -> _check_by(date, days), dates)
+    # The share after each delay, summed once and read for every date.
+    shares = cumsum(p; dims = 1)
+    none = zero(eltype(p)) + zero(eltype(p))
+    return [
+        date < day ? none :
+            _at(shares, min((date - day).value + 1, size(p, 1)), t)
+            for (t, day) in enumerate(days), date in dates
+    ]
 end
 function reported_by(delay, date; days = nothing, max_delay = nothing)
     throw(
@@ -92,4 +119,14 @@ function reported_by(delay, date; days = nothing, max_delay = nothing)
                 "`Date(2026, 2, 1)`; got $(repr(date))"
         )
     )
+end
+
+function _check_by(date, days)
+    date <= last(days) || throw(
+        ArgumentError(
+            "`date` is after the last of `days`, $(last(days)); got $date, " *
+                "so give `days` that run to it"
+        )
+    )
+    return nothing
 end
