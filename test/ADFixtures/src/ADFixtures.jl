@@ -244,30 +244,44 @@ function _shut_binomial(θ)
     return logpdf(Binomial.(TRIALS', delay.chances), QUIET)
 end
 
-# Tables of whole numbers and of amounts, passed to the model as its data. The
-# compiler cannot see their size, as some faults only show when it cannot.
+# Tables of whole numbers and of amounts, as large as real ones: 31 delays by
+# 200 days. The compiler cannot see their size, as some faults only show then.
 function _amounts(count)
-    n = Base.inferencebarrier(length(DAYS))::Int
+    n = Base.inferencebarrier(200)::Int
+    longest = Base.inferencebarrier(30)::Int
     days = first(DAYS):Day(1):(first(DAYS) + Day(n - 1))
-    rows = [(day, day + Day(d)) for day in days for d in 0:5]
+    rows = [(day, day + Day(d)) for day in days for d in 0:longest]
     return reporting_table(
         first.(rows), last.(rows), [count(1 + i % 5) for i in eachindex(rows)];
-        today = last(days), max_delay = 5, days
+        today = last(days), max_delay = longest, days
     )
 end
 const WHOLE = _amounts(identity)
 const DECIMAL = _amounts(n -> n + 0.37)
-const EARLIER = as_of(DECIMAL, last(DAYS) - Day(4))
+const EARLIER = as_of(DECIMAL, last(DECIMAL.days) - Day(40))
 function _amounts_delay(θ, table)
-    delay = truncated_ad_safe(LogNormal(θ[1], exp(θ[2])); upper = 5)
+    longest = size(table, 1) - 1
+    delay = truncated_ad_safe(LogNormal(θ[1], exp(θ[2])); upper = longest)
     return weekday_effect(
-        delay, _week(θ[3], θ[4]); days = table.days, max_delay = 5
+        delay, _week(θ[3], θ[4]); days = table.days, max_delay = longest
     )
 end
 _amounts_alone(θ, table) = logpdf(_amounts_delay(θ, table), table)
 function _amounts_laws(θ, table)
     laws = Normal.(20 .* _amounts_delay(θ, table).chances, exp(θ[2]))
     return logpdf(laws, table)
+end
+_whole_alone(θ) = _amounts_alone(θ, WHOLE)
+_decimal_alone(θ) = _amounts_alone(θ, DECIMAL)
+_earlier_alone(θ) = _amounts_alone(θ, EARLIER)
+_decimal_laws(θ) = _amounts_laws(θ, DECIMAL)
+
+# Each score with each table given to it as data.
+function table_scores()
+    return [
+        (score, table) for score in (_amounts_alone, _amounts_laws)
+            for table in (WHOLE, DECIMAL, EARLIER)
+    ]
 end
 
 # Models that give reports a delay with no chance, and a point for each: a
@@ -318,6 +332,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     cases = [4.0 + sin(t / 3) for t in 1:n]
     by_date = [0.3 * cos(s) for s in 1:(n + 3)]
     everything = [1.0; -0.7; 0.4; -1.0; -0.5; -2.0; cases]
+    amounts = [1.6, -0.5, -1.0, -0.6]
     for (name, f, θ, contexts) in (
             ("weekend effect", _weekend, [-1.0, -0.5], (Constant(cases),)),
             (
@@ -375,22 +390,10 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
                 "closed days, known cases", _shut_binomial,
                 [1.0, -0.7, -1.0], (),
             ),
-            (
-                "whole counts, delay alone", _amounts_alone,
-                [1.0, -0.7, -1.0, -0.5], (Constant(WHOLE),),
-            ),
-            (
-                "decimal counts, delay alone", _amounts_alone,
-                [1.0, -0.7, -1.0, -0.5], (Constant(DECIMAL),),
-            ),
-            (
-                "decimal counts, an earlier date", _amounts_alone,
-                [1.0, -0.7, -1.0, -0.5], (Constant(EARLIER),),
-            ),
-            (
-                "decimal counts, normal laws", _amounts_laws,
-                [1.0, -0.7, -1.0, -0.5], (Constant(DECIMAL),),
-            ),
+            ("whole counts, delay alone", _whole_alone, amounts, ()),
+            ("decimal counts, delay alone", _decimal_alone, amounts, ()),
+            ("decimal counts, an earlier date", _earlier_alone, amounts, ()),
+            ("decimal counts, normal laws", _decimal_laws, amounts, ()),
             ("delay alone", _delay_alone, [1.0, -0.7, -1.0, -0.5], ()),
             (
                 "share reported by day", _shares, [-1.0, -0.5, 0.3, 0.05],

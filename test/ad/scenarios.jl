@@ -7,6 +7,29 @@
 # registry. This starter seed covers every backend the kit knows about; add
 # or trim backends and categories to match the package afterwards.
 
+# A table given to a model as its data, with whole counts and with amounts, for
+# each score. The harness cannot do this, as it prepares with a zero instead.
+@testsnippet TablesAsData begin
+    using ADFixtures: ADFixtures, table_scores
+    using DifferentiationInterface: Constant, gradient
+
+    function test_tables_as_data(name)
+        listed = ADFixtures.backends()
+        backend = only(b.backend for b in listed if b.name == name)
+        θ = [1.6, -0.5, -1.0, -0.6]
+        for (score, table) in table_scores()
+            # Differences of the score, which no backend had a part in.
+            want = map(eachindex(θ)) do i
+                h = 1.0e-5 .* (eachindex(θ) .== i)
+                (score(θ .+ h, table) - score(θ .- h, table)) / 2.0e-5
+            end
+            got = gradient(score, backend, θ, Constant(table))
+            @test got ≈ want rtol = 1.0e-5
+        end
+        return nothing
+    end
+end
+
 # A report at a delay with no chance scores -Inf, and the gradient is finite and
 # never NaN, so that a sampler moves on.
 @testsnippet NoChance begin
@@ -25,39 +48,46 @@
     end
 end
 
-@testitem "ForwardDiff gradients (marginal)" tags = [:ad, :forwarddiff] setup = [ADHelpers, NoChance] begin
+@testitem "ForwardDiff gradients (marginal)" tags = [:ad, :forwarddiff] setup = [ADHelpers, NoChance, TablesAsData] begin
     test_working_backend("ForwardDiff")
     test_no_chance("ForwardDiff")
+    test_tables_as_data("ForwardDiff")
 end
 
-@testitem "ReverseDiff (tape) gradients (marginal)" tags = [:ad, :reversediff] setup = [ADHelpers, NoChance] begin
+@testitem "ReverseDiff (tape) gradients (marginal)" tags = [:ad, :reversediff] setup = [ADHelpers, NoChance, TablesAsData] begin
     test_working_backend("ReverseDiff (tape)")
     test_no_chance("ReverseDiff (tape)")
+    test_tables_as_data("ReverseDiff (tape)")
 end
 
-@testitem "ReverseDiff (compiled) gradients (marginal)" tags = [:ad, :reversediff_compiled] setup = [ADHelpers, NoChance] begin
+@testitem "ReverseDiff (compiled) gradients (marginal)" tags = [:ad, :reversediff_compiled] setup = [ADHelpers, NoChance, TablesAsData] begin
     test_working_backend("ReverseDiff (compiled)")
     test_no_chance("ReverseDiff (compiled)")
+    test_tables_as_data("ReverseDiff (compiled)")
 end
 
-@testitem "Enzyme forward gradients (marginal)" tags = [:ad, :enzyme, :enzyme_forward] setup = [ADHelpers, NoChance] begin
+@testitem "Enzyme forward gradients (marginal)" tags = [:ad, :enzyme, :enzyme_forward] setup = [ADHelpers, NoChance, TablesAsData] begin
     test_working_backend("Enzyme forward")
     test_no_chance("Enzyme forward")
+    test_tables_as_data("Enzyme forward")
 end
 
-@testitem "Enzyme reverse gradients (marginal)" tags = [:ad, :enzyme, :enzyme_reverse] setup = [ADHelpers, NoChance] begin
+@testitem "Enzyme reverse gradients (marginal)" tags = [:ad, :enzyme, :enzyme_reverse] setup = [ADHelpers, NoChance, TablesAsData] begin
     test_working_backend("Enzyme reverse")
     test_no_chance("Enzyme reverse")
+    test_tables_as_data("Enzyme reverse")
 end
 
-@testitem "Mooncake reverse gradients (marginal)" tags = [:ad, :mooncake, :mooncake_reverse] setup = [ADHelpers, NoChance] begin
+@testitem "Mooncake reverse gradients (marginal)" tags = [:ad, :mooncake, :mooncake_reverse] setup = [ADHelpers, NoChance, TablesAsData] begin
     test_working_backend("Mooncake reverse")
     test_no_chance("Mooncake reverse")
+    test_tables_as_data("Mooncake reverse")
 end
 
-@testitem "Mooncake forward gradients (marginal)" tags = [:ad, :mooncake, :mooncake_forward] setup = [ADHelpers, NoChance] begin
+@testitem "Mooncake forward gradients (marginal)" tags = [:ad, :mooncake, :mooncake_forward] setup = [ADHelpers, NoChance, TablesAsData] begin
     test_working_backend("Mooncake forward")
     test_no_chance("Mooncake forward")
+    test_tables_as_data("Mooncake forward")
 end
 
 @testitem "A compiled tape follows the model to new parameters" tags = [
