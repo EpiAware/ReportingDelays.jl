@@ -15,7 +15,7 @@ If some days run high or low as a whole, that has to be in the expected counts, 
 
 # Returns
 A matrix of the size of `table`, with a count everywhere.
-`vec(sum(full; dims = 1))` is the total for each day.
+For only the total of each day, use [`final_totals`](@ref).
 
 # Examples
 
@@ -38,6 +38,7 @@ false
 ```
 
 # See also
+- [`final_totals`](@ref): the total for each day, for one draw or many.
 - [`reporting_table`](@ref): the table, from a line list.
 - `logpdf(laws, table)`: the score of the counts that are known.
 """
