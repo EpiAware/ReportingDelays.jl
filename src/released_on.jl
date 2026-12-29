@@ -123,11 +123,20 @@ function released_on(
     rows = maximum(eachindex(days)) do t
         return _last_release(releases, t + size(p, 1) - 1) - t + 1
     end
-    chances = [
-        _published(p, opened, d, t)
-            for d in 1:max(rows, 1), t in eachindex(days)
-    ]
-    return _delay_by_day(days, chances)
+    return _delay_by_day(
+        days, _all_published(p, opened, max(rows, 1), length(days))
+    )
+end
+
+# A plain loop in a function of its own, as Enzyme takes twice as long to go
+# back through a comprehension.
+function _all_published(p, opened, rows, n)
+    T = typeof(zero(eltype(p)) + zero(eltype(p)))
+    chances = Matrix{T}(undef, rows, n)
+    for t in 1:n, d in 1:rows
+        chances[d, t] = _published(p, opened, d, t)
+    end
+    return chances
 end
 
 @doc raw"""

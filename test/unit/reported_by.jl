@@ -108,3 +108,56 @@ end
     @inferred reported_by(weekly, dates)
     @inferred reported_by(base, dates; days)
 end
+
+@testitem "Pairs of days and dates are a share each" setup = [
+    Snapshots,
+] begin
+    using StableRNGs
+    rng = StableRNG(11)
+    weekly = weekday_effect(base, weekend; days)
+    # In no order, some twice, some dates before the cases and some after the
+    # last of the days.
+    case_days = rand(rng, days, 300)
+    dates = case_days .+ Day.(rand(rng, -2:6, 300))
+    @test any(>(last(days)), dates)
+    by_hand(chance) = [
+        sum(chance(d, t) for d in 0:3 if day + Day(d) <= date; init = 0.0)
+            for (day, t, date) in zip(
+                case_days, indexin(case_days, days), dates
+            )
+    ]
+    @test reported_by(weekly, case_days, dates) ≈
+        by_hand((d, t) -> weekly.chances[d + 1, t])
+    @test reported_by(base, case_days, dates; days) ≈
+        by_hand((d, t) -> base[d + 1])
+    # Every pair in a table, one after the other.
+    table = reported_by(weekly, days)
+    pairs = vec(collect(Iterators.product(days, days)))
+    @test reported_by(weekly, first.(pairs), last.(pairs)) == vec(table)
+    @test reported_by(LogNormal(1.0, 0.5), first.(pairs), last.(pairs); days) ==
+        vec(reported_by(LogNormal(1.0, 0.5), days; days))
+    @test isempty(reported_by(weekly, Date[], Date[]))
+    @inferred reported_by(weekly, case_days, dates)
+    @inferred reported_by(base, case_days, dates; days)
+end
+
+@testitem "Errors for pairs of days and dates" setup = [Snapshots] begin
+    weekly = weekday_effect(base, weekend; days)
+    @test_throws "got 2 case days and 1 dates" reported_by(
+        weekly, days[1:2], days[1:1]
+    )
+    for outside in (first(days) - Day(1), last(days) + Day(1))
+        @test_throws "this delay is for cases from" reported_by(
+            weekly, [days[1], outside], days[1:2]
+        )
+        @test_throws "this delay is for cases from" reported_by(
+            base, [days[1], outside], days[1:2]; days
+        )
+    end
+    @test_throws "two vectors of dates" reported_by(
+        weekly, days[1], days[1:2]
+    )
+    @test_throws "give the dates of the cases" reported_by(
+        base, days[1:2], days[1:2]
+    )
+end
