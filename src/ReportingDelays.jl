@@ -21,14 +21,16 @@ module ReportingDelays
 using CensoredDistributions: CensoredDistributions
 import ComposableRecurrences: Convolution
 import Distributions: logpdf
+import EpiAwareADTools: map_params
 using ComposableRecurrences: Primary, TimeVarying, delay_lags, delay_masses
 using Dates: Date, Day, dayofweek
 using Distributions: DiscreteNonParametric, UnivariateDistribution
-using EpiAwareADTools: primal
+using EpiAwareADTools: Constant, forward_differentiated, primal
 import ModifiedDistributions: thin
 using ModifiedDistributions: apply_date_effects
 using PrecompileTools: @compile_workload, @setup_workload
 using Random: AbstractRNG, default_rng
+using SpecialFunctions: loggamma
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 

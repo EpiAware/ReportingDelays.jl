@@ -108,6 +108,9 @@ chain = Wren.nuts(
 
 # `chain` holds 500 draws of the expected counts, with the delay and the weekend
 # effect behind them.
+#
+# To fit the delay alone, with no model of cases, use
+# `logpdf(by_weekday(law, weekend), table)` as the score.
 
 # ## The nowcast
 #
