@@ -48,11 +48,11 @@ function as_of(table::ReportingTable, date::Date)
                 "$(table.today), so give a date from then; got $date"
         )
     )
-    counts = copy(table.counts)
-    for (t, day) in enumerate(table.days), d in axes(counts, 1)
-        day + Day(d - 1) <= date || (counts[d, t] = missing)
+    then = ReportingTable(copy(table.reported), table.days, date, (;))
+    for t in axes(then, 2)
+        then.reported[(_known(then, t) + 1):end, t] .= 0
     end
-    return ReportingTable(counts, table.days, date, (;))
+    return then
 end
 function as_of(table, date)
     throw(

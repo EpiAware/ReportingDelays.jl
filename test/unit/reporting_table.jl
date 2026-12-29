@@ -183,3 +183,18 @@ end
     @test_throws "such as `as_of(table, Date(2026, 2, 1))`" as_of(table, 3)
     @test_throws "table from `reporting_table`" as_of(Matrix(table), today)
 end
+
+@testitem "A table holds plain numbers" setup = [LineLists] begin
+    cases, reports = line_list(StableRNG(8), 300)
+    for counts in (nothing, fill(0.5, 300))
+        table = reporting_table(cases, reports, counts; today, max_delay = 5)
+        T = counts === nothing ? Int : Float64
+        for held in (table, as_of(table, today - Day(3)))
+            # An array that can hold `missing` can give wrong gradients.
+            @test held.reported isa Matrix{T}
+            @test eltype(held) == Union{Missing, T}
+            @test all(iszero, held.reported[ismissing.(held)])
+        end
+        @inferred Union{Missing, T} table[1, 1]
+    end
+end

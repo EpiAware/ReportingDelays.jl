@@ -177,3 +177,26 @@ end
         @test logpdf(fill(law, 1, 1), table) ≈ logpdf(law, 0) atol = 1.0e-12
     end
 end
+
+@testitem "Amounts score as counts do" setup = [DelayAlone] begin
+    # Amounts that are whole numbers score as the counts do.
+    counts = reporting_table(cases, reports; today, max_delay = 4, days)
+    amounts = reporting_table(
+        cases, reports, ones(length(cases)); today, max_delay = 4, days
+    )
+    @test logpdf(delay, amounts) ≈ logpdf(delay, counts)
+    # Others are worked out from the formula, here for one day.
+    day = days[1]
+    table = reporting_table(
+        fill(day, 3), day .+ Day.(0:2), [1.5, 0.0, 2.25];
+        today = day + Day(3), max_delay = 4, days = day:Day(1):day
+    )
+    using Distributions: loggamma
+    p = delay.chances[1:4, 1] ./ sum(delay.chances[1:4, 1])
+    want = loggamma(4.75) - loggamma(2.5) - loggamma(3.25) +
+        1.5 * log(p[1]) + 2.25 * log(p[3])
+    one_day = ReportingDelays.DelayByDay(day:Day(1):day, delay.chances[:, 1:1])
+    @test logpdf(one_day, table) ≈ want
+    @inferred logpdf(delay, amounts)
+    @inferred logpdf(Normal.(ones(5, length(days))), amounts)
+end

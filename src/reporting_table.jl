@@ -6,7 +6,8 @@ A count of 0 says that no reports were made, and `missing` that it is not known 
 Working with it, such as `2 .* table`, gives a plain matrix.
 
 # Fields
-- `counts`: the matrix.
+- `reported`: the counts as plain numbers, with 0 for those not known yet.
+  Read the table itself to tell the two apart.
 - `days`: the date of the case for each column.
 - `today`: the last date that reports are known for.
 - `left_out`: how many reports known by `today` are not in the table, by reason: `no_date`, `before_case`, `after_max_delay` and `outside_days`.
@@ -31,8 +32,10 @@ julia> last(table.days)
 struct ReportingTable{
         T <: Real, V <: AbstractVector{Date}, L <: NamedTuple,
     } <: AbstractMatrix{Union{Missing, T}}
-    "The counts, with a row for each delay and a column for each of `days`."
-    counts::Matrix{Union{Missing, T}}
+    "The counts, delay × day of the case, with 0 for those not known yet."
+    # Plain numbers, as an array that can hold `missing` can give wrong
+    # gradients. `today` says which are known.
+    reported::Matrix{T}
     "The dates of the cases, every day in order."
     days::V
     "The last date that reports are known for."
@@ -41,11 +44,19 @@ struct ReportingTable{
     left_out::L
 end
 
-Base.size(table::ReportingTable) = size(table.counts)
+Base.size(table::ReportingTable) = size(table.reported)
 Base.@propagate_inbounds function Base.getindex(
         table::ReportingTable, i::Int, j::Int
     )
-    return table.counts[i, j]
+    count = table.reported[i, j]
+    return i <= _known(table, j) ? count : missing
+end
+
+@doc raw"""
+How many delays are known for the case day in column `t`, from delay 0.
+"""
+function _known(table, t)
+    return clamp((table.today - table.days[t]).value + 1, 0, size(table, 1))
 end
 
 function Base.show(io::IO, table::ReportingTable)
@@ -85,6 +96,7 @@ It counts by day and not by week, and a report with no case date is only counted
 - `reports`: the date of the report, in the same order.
 - `counts`: how many reports each row stands for, if not one.
   They are new reports and not running totals.
+  They can be amounts that are not whole numbers, such as weighted counts, and then need laws that allow them, such as `Normal`, or `logpdf(delay, table)`.
 
 # Keyword Arguments
 - `today`: the last date that reports are known for.
@@ -183,10 +195,7 @@ end
 
 function _fill_table(cases, reports, counts, days, today, max_delay)
     T = _count_type(counts)
-    table = Matrix{Union{Missing, T}}(undef, max_delay + 1, length(days))
-    for (t, day) in enumerate(days), d in 0:max_delay
-        table[d + 1, t] = day + Day(d) <= today ? zero(T) : missing
-    end
+    table = zeros(T, max_delay + 1, length(days))
     no_date = before_case = after_max_delay = outside_days = zero(T)
     for i in eachindex(cases, reports)
         case, report, n = cases[i], reports[i], _count(counts, i)
@@ -265,7 +274,7 @@ function _check_rows(cases, reports, counts)
 end
 
 function _check_counts(table, days)
-    i = findfirst(n -> !ismissing(n) && n < 0, table)
+    i = findfirst(<(0), table)
     i === nothing || throw(
         ArgumentError(
             "the reports of cases on $(days[i[2]]) made $(i[1] - 1) days " *
