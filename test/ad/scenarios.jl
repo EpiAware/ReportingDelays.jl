@@ -58,14 +58,19 @@ end
 # function is run with its vectors, matrix or whole delay from outside the
 # model.
 @testsnippet FixedData begin
+    using ADFixtures: poisson_score
     using Dates: Date, Day, dayofweek
     using DifferentiationInterface: Constant, gradient
     using ForwardDiff: ForwardDiff
     using ReportingDelays: Convolution, DelayByDay, changed_on,
-        released_on, report_date_effect, reported_by, thin, weekday_effect
+        released_on, report_date_effect, reported_by, reporting_table, thin,
+        weekday_effect
 
     const DAYS = Date(2026, 1, 5):Day(1):Date(2026, 1, 25)
     const OPEN = filter(date -> dayofweek(date) <= 5, DAYS)
+    const TABLE = reporting_table(
+        DAYS, DAYS, fill(3, length(DAYS)); today = last(DAYS), max_delay = 2
+    )
     # A weekend is still filling in, so both of its effects change the share.
     const SUNDAY = Date(2026, 1, 18)
     const CHANGE = Date(2026, 1, 14)
@@ -121,6 +126,9 @@ end
             x .* reported_by(weekday_effect(p, week(θ); days = DAYS), SUNDAY)
         ),
         (θ, p, w, x) -> reports(changed_on(WHOLE, CHANGE => fitted(θ)), x),
+        (θ, p, w, x) -> poisson_score(
+            weekday_effect(p, week(θ); days = DAYS).chances .* x', TABLE
+        ),
     )
 
     function check_fixed_data(model::F, backend) where {F}

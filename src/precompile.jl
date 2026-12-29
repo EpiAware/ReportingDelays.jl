@@ -14,5 +14,9 @@
         reported_by(p, last(days); days)
         reported_by(delay, last(days))
         sprint(show, delay)
+        table = reporting_table(
+            days, days; today = last(days), max_delay = 2
+        )
+        sprint(show, table)
     end
 end

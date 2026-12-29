@@ -20,13 +20,15 @@ module ReportingDelays
 # continuous delay, which come from double interval censoring it.
 using CensoredDistributions: CensoredDistributions
 import ComposableRecurrences: Convolution
+import Distributions: logpdf
 using ComposableRecurrences: Primary, TimeVarying, delay_lags, delay_masses
 using Dates: Date, Day, dayofweek
-using Distributions: DiscreteNonParametric
+using Distributions: DiscreteNonParametric, UnivariateDistribution
 using EpiAwareADTools: primal
 import ModifiedDistributions: thin
 using ModifiedDistributions: apply_date_effects
 using PrecompileTools: @compile_workload, @setup_workload
+using Random: AbstractRNG, default_rng
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 
@@ -34,9 +36,9 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
 # docstrings are defined (see src/docstrings.jl).
 include("docstrings.jl")
 
-export Convolution, changed_on, delay_on, released_on, report_date_effect,
-    reported_by, thin, weekday_effect
-public DelayByDay, report_dates
+export Convolution, changed_on, complete, delay_on, released_on,
+    report_date_effect, reported_by, reporting_table, thin, weekday_effect
+public DelayByDay, ReportingTable, report_dates
 
 include("delay_by_day.jl")
 include("masses.jl")
@@ -45,6 +47,9 @@ include("changed_on.jl")
 include("released_on.jl")
 include("thin.jl")
 include("reported_by.jl")
+include("reporting_table.jl")
+include("score.jl")
+include("complete.jl")
 include("precompile.jl")
 
 end # module ReportingDelays

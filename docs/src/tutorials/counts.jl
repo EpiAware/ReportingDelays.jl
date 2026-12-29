@@ -4,8 +4,9 @@
 # This tutorial works back from those counts to the cases on each day, with fewer
 # reports at weekends.
 
-using ReportingDelays, Distributions, Dates, LinearAlgebra, Random
-using ComposableTimeSeries: RandomWalk, simulate
+using ReportingDelays, Distributions, Dates, Random
+using ComposableTimeSeries: RandomWalk
+using DistributionsInference: to_wren
 using ReparameterisedDistributions: reparameterise
 using Wren, VarNames, Enzyme
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
@@ -14,7 +15,7 @@ using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 #
 # - Distributions and ReparameterisedDistributions, for the delay and the counts.
 # - ComposableTimeSeries, for how cases change from day to day.
-# - Wren, VarNames and Enzyme, to fit the model.
+# - DistributionsInference, Wren, VarNames and Enzyme, to fit the model.
 # - AlgebraOfGraphics, CairoMakie and DataFramesMeta, for the plots.
 #
 # [Set up](@ref setup) shows how to get them.
@@ -63,27 +64,20 @@ nothing #hide
 
 # ## The model
 #
-# Cases follow a random walk on the log scale, built from a step for each day.
-# `@track` keeps the cases and the expected reports of each draw.
+# Cases follow a random walk on the log scale, which comes ready made.
+# `σ` is how much they change from day to day, and `history` where they start.
 
-function walk(start, sd, steps)
-    log_cases = simulate(
-        RandomWalk(), (; σ = sd), steps; history = [start]
-    )
-    return exp.(log_cases)
-end
-nothing #hide
+trend = to_wren(
+    RandomWalk(); length = length(days), history = [Normal(3, 1)],
+    priors = (; σ = LogNormal(-2, 0.5))
+)
 
-# A small `sd` keeps the cases of one day close to those of the day before.
-
-@wren function counts_model(reports, n)
-    start ~ Normal(3, 1)
-    sd ~ LogNormal(-2, 0.5)
-    steps ~ MvNormal(zeros(n), 1.0I)
+@wren function counts_model(trend, reports)
+    log_cases = walk ~ trend
     saturday ~ Normal(0, 1)
     sunday ~ Normal(0, 1)
     overdispersion ~ LogNormal(-3, 1)
-    @track cases = walk(start, sd, steps)
+    @track cases = exp.(log_cases)
     @track expected = expected_reports(cases, saturday, sunday)
     laws = counts.(expected, overdispersion)
     @addloglikelihood sum(logpdf.(laws, reports))
@@ -91,9 +85,10 @@ end
 nothing #hide
 
 # The model has the same steps as the simulation, with a prior for each unknown.
+# `@track` keeps the cases and the expected reports of each draw.
 
 chain = Wren.nuts(
-    Xoshiro(1), counts_model(reports, length(days)), 500, 1;
+    Xoshiro(1), counts_model(trend, reports), 500, 1;
     init = Xoshiro(1), progress = false
 );
 
