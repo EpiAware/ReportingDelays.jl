@@ -7,6 +7,8 @@ using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 ```
 
+Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics, CairoMakie and DataFramesMeta for the plots. [Set up](/tutorials/index#setup) shows how to get them.
+
 ## The delay before any effects
 
 A case is reported after a log-normal delay with a median of 2.7 days. Cases and reports are both known to the day, and a report on the day of the case has a delay of 0. Cases rise and then fall over six weeks.
@@ -21,7 +23,7 @@ draw(
 )
 ```
 
-![](rkzipjn.png){width=600px height=450px}
+![](jtgkgsg.png){width=600px height=450px}
 
 The curve is smooth, so any dips in the reports come from the reporting.
 
@@ -56,7 +58,7 @@ draw(
 )
 ```
 
-![](vlvffsk.png){width=600px height=450px}
+![](hmmqjep.png){width=600px height=450px}
 
 A case on a Thursday is less likely to be reported two or three days later, as those days are the weekend, and is most often reported on the Monday, four days later.
 
@@ -83,7 +85,7 @@ draw(
 )
 ```
 
-![](poufxlk.png){width=600px height=450px}
+![](otzuvjd.png){width=600px height=450px}
 
 With the effect, reports dip every weekend and catch up on Mondays, so the highest day is a Monday and not the day the plain delay gives.
 
@@ -115,6 +117,6 @@ draw(
 )
 ```
 
-![](ufdgvek.png){width=600px height=450px}
+![](zmurfsp.png){width=600px height=450px}
 
 The reports missed on the Monday arrive on the Tuesday and the days after.

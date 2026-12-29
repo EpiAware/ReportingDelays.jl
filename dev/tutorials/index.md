@@ -1,38 +1,19 @@
 # Tutorials
 
-## A first example
+These pages are for people who analyse case counts or line lists and know some Julia. You don't need to have used the other EpiAware packages. If you know EpiNow2 or epinowcast, the ideas will be familiar: a delay from case to report, effects by day of the week, and recent days that are still filling in.
 
-A reporting delay is the time from a case, such as the start of symptoms, to its report. `weekday_effect` makes reports less likely on some days of the week.
+## Set up
 
-```julia
-using ReportingDelays, Distributions, Dates
+Each page names the packages it loads. The docs environment of the repository has them all, at versions that work together:
 
-days = Date(2026, 1, 5):Day(1):Date(2026, 2, 1)
-delay = weekday_effect(LogNormal(1.0, 0.5), [0, 0, 0, 0, 0, -1, -1]; days)
+```sh
+git clone https://github.com/EpiAware/ReportingDelays.jl
+cd ReportingDelays.jl
+julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+julia --project=docs
 ```
 
-```ansi
-DelayByDay: 0 to 13 days, for cases from 2026-01-05 to 2026-02-01
-```
-
-`Convolution(delay)` turns cases into the reports to expect on each day, here from 100 cases a day. Reports start from the third week, so that those of earlier cases are counted.
-
-```julia
-using AlgebraOfGraphics, CairoMakie
-
-reports = Convolution(delay)(fill(100, 28); start = 15)
-draw(
-    data((day = days[15:28], reports = reports)) * mapping(:day, :reports) *
-        visual(ScatterLines, linewidth = 2);
-    axis = (xlabel = "Day of the report", ylabel = "Expected reports")
-)
-```
-
-![](pblfmts.png){width=600px height=450px}
-
-Reports dip every weekend and catch up on Mondays, though cases are the same every day.
-
-## Where to go next
+## Where to start
 
 With daily counts, start with [fitting daily counts with weekend effects](/tutorials/counts#counts), which works back from the reports to the cases on each day. With a row for each person, start with [fitting a delay to a line list](/tutorials/linelist#linelist), which estimates a delay and its weekend effects while reports are still coming in.
 
@@ -47,5 +28,7 @@ The other pages each show one pattern, in any order:
 
 For more:
 - Full interface: [Public API](/lib/public#public-api).
+
+- The packages underneath, and those in R: [Related packages](/index#Related-packages).
 
 - Problems and questions: open an issue on the [GitHub repository](https://github.com/EpiAware/ReportingDelays.jl).

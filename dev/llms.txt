@@ -1,6 +1,6 @@
 # ReportingDelays.jl
 
-> Reporting delays that change with the date, built from Distributions.jl distributions.
+> Build reporting delays that change with the date, such as fewer reports at weekends, and fit them inside your own model.
 
 Base URL: https://reportingdelays.epiaware.org/dev/
 
@@ -23,12 +23,12 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 
 ## Overview
 
-- [Home](index.md): Reporting delays that change with the date, built from Distributions.jl distributions.
+- [Home](index.md): Build reporting delays that change with the date, such as fewer reports at weekends, and fit them inside your own model.
 - [Release notes](release-notes.md): Every release of this package is published as a GitHub release.
 
 ## Tutorials
 
-- [Overview](tutorials/index.md): A reporting delay is the time from a case, such as the start of symptoms, to its report.
+- [Overview](tutorials/index.md): These pages are for people who analyse case counts or line lists and know some Julia.
 - [Fitting daily counts with weekend effects](tutorials/counts.md): Most data are a count of reports for each day.
 - [Fewer reports at weekends](tutorials/weekend.md): Many surveillance systems report fewer cases at weekends.
 - [Fitting a delay to a line list](tutorials/linelist.md): A line list has a row for each person, with the day they became a case and the day they were reported.

@@ -10,6 +10,17 @@ using Wren, VarNames, Enzyme
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 ```
 
+Besides ReportingDelays, this page loads:
+- Distributions and ReparameterisedDistributions, for the delay and the counts.
+
+- ComposableTimeSeries, for how cases change from day to day.
+
+- Wren, VarNames and Enzyme, to fit the model.
+
+- AlgebraOfGraphics, CairoMakie and DataFramesMeta, for the plots.
+
+[Set up](/tutorials/index#setup) shows how to get them.
+
 ## Cases and reports
 
 The reports run for six weeks. The first ones come from earlier cases, so cases start 13 days before, the longest delay, and the model fits those days too.
@@ -27,7 +38,7 @@ function expected_reports(cases, saturday, sunday)
 end
 ```
 
-The delay before the weekend effects is held fixed. Counts by day of report say little about it on their own, so it comes from elsewhere, such as [a line list](/tutorials/linelist#linelist).
+`expected_reports` gives the reports to expect on each day, for any cases and weekend effects. The delay before the weekend effects is held fixed. Counts by day of report say little about it on their own, so it comes from elsewhere, such as [a line list](/tutorials/linelist#linelist).
 
 The counts vary more than a Poisson, by an amount set by `overdispersion`. With `check_args = false`, a step of the sampler to cases too large for the computer is rejected instead of stopping the fit with an error.
 
@@ -44,6 +55,8 @@ reports = rand.(
 )
 ```
 
+`reports` are the data, and the model does not see `true_cases`.
+
 ## The model
 
 Cases follow a random walk on the log scale, built from a step for each day. `@track` keeps the cases and the expected reports of each draw.
@@ -55,7 +68,11 @@ function walk(start, sd, steps)
     )
     return exp.(log_cases)
 end
+```
 
+A small `sd` keeps the cases of one day close to those of the day before.
+
+```julia
 @wren function counts_model(reports, n)
     start ~ Normal(3, 1)
     sd ~ LogNormal(-2, 0.5)
@@ -68,12 +85,18 @@ end
     laws = counts.(expected, overdispersion)
     @addloglikelihood sum(logpdf.(laws, reports))
 end
+```
 
+The model has the same steps as the simulation, with a prior for each unknown.
+
+```julia
 chain = Wren.nuts(
     Xoshiro(1), counts_model(reports, length(days)), 500, 1;
     init = Xoshiro(1), progress = false
 );
 ```
+
+`chain` holds 500 draws of the cases, the effects and the overdispersion.
 
 ## The reports
 

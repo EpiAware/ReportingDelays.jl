@@ -7,6 +7,8 @@ using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 ```
 
+Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics, CairoMakie and DataFramesMeta for the plots. [Set up](/tutorials/index#setup) shows how to get them.
+
 ## Two delays and a date
 
 Until 26 January the median delay is 4.5 days, and from then on it is 1.6 days.
@@ -43,7 +45,7 @@ draw(
 )
 ```
 
-![](eyqacuf.png){width=600px height=450px}
+![](iioiegq.png){width=600px height=450px}
 
 Reports rise after the change, marked by the dashed line, though there are no more cases than before. Late reports of old cases arrive at the same time as quick reports of new ones. Read without the delay, this would look like an outbreak.
 
@@ -73,7 +75,7 @@ draw(
 )
 ```
 
-![](acjnauq.png){width=600px height=450px}
+![](trovhse.png){width=600px height=450px}
 
 The rise after the change is still there, with a dip each weekend on top.
 
@@ -104,6 +106,6 @@ draw(
 )
 ```
 
-![](bkenxcm.png){width=600px height=450px}
+![](mvfbeup.png){width=600px height=450px}
 
 Reports settle at the share times the 100 cases a day. The faster delay gives a rise that passes, and the larger share one that stays.

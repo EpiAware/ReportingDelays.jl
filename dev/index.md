@@ -1,6 +1,6 @@
 # ReportingDelays
 
-Reporting delays that change with the date, built from Distributions.jl distributions.
+Build reporting delays that change with the date, such as fewer reports at weekends, and fit them inside your own model.
 
 ## Why ReportingDelays?
 - Case counts are shaped by how cases are reported: they dip at weekends, jump after a holiday, and rise when reporting gets faster.
@@ -13,25 +13,21 @@ Reporting delays that change with the date, built from Distributions.jl distribu
 
 ## Installation
 
-With Julia 1.13 or later:
+The example below also uses Distributions, and AlgebraOfGraphics and CairoMakie for the plot. With Julia 1.13 or later:
 
 ```julia
 using Pkg
 Pkg.add(url = "https://github.com/EpiAware/ReportingDelays.jl")
+Pkg.add(["Distributions", "AlgebraOfGraphics", "CairoMakie"])
 ```
 
-With Julia 1.12, clone the repository:
+With Julia 1.12, or to run the tutorials, clone the repository and use its docs environment, which has every package that the README and tutorials load:
 
 ```sh
 git clone https://github.com/EpiAware/ReportingDelays.jl
-```
-
-Then, from the folder that holds the clone, instantiate its environment:
-
-```julia
-using Pkg
-Pkg.activate("ReportingDelays.jl")
-Pkg.instantiate()
+cd ReportingDelays.jl
+julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+julia --project=docs
 ```
 
 ## Getting started
@@ -63,7 +59,7 @@ draw(
 )
 ```
 
-![](cfnojnl.png){width=600px height=450px}
+![](iucijyr.png){width=600px height=450px}
 
 Cases are the same every day, but reports halve each weekend and are at their highest on Mondays, when the delayed ones arrive.
 

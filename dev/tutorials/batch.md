@@ -7,6 +7,8 @@ using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 ```
 
+Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics, CairoMakie and DataFramesMeta for the plots. [Set up](/tutorials/index#setup) shows how to get them.
+
 ## From a report to its release
 
 Reports are made after a median of 2.7 days, with fewer at weekends, and wait for the next Thursday. Patterns stack in the order things happen, so the weekend effect comes first.
@@ -40,7 +42,7 @@ draw(
 )
 ```
 
-![](loethbo.png){width=600px height=450px}
+![](bmxehua.png){width=600px height=450px}
 
 A case on a Monday makes that week's release, three days later, more often than a case on a Wednesday, which has only a day. Most of the Wednesday cases wait for the release after it.
 
@@ -60,7 +62,7 @@ draw(
 )
 ```
 
-![](bndfbzb.png){width=600px height=450px}
+![](keuggif.png){width=600px height=450px}
 
 Each bar is centred on a release and holds the reports made since the one before, shown by the line. The reports made after the last Thursday have not been published yet.
 
@@ -90,7 +92,7 @@ draw(
 )
 ```
 
-![](ojlaufm.png){width=600px height=450px}
+![](epotaby.png){width=600px height=450px}
 
 The release after the gap holds two weeks of reports. With a list of dates, reports made after the last one are never published, so list later releases as well if you need them.
 
@@ -113,6 +115,6 @@ draw(
 )
 ```
 
-![](pfthrqv.png){width=600px height=450px}
+![](ifrvdow.png){width=600px height=450px}
 
 Nothing comes out on a closed day, and what was held back comes out on the next open one, so the Tuesday after the holiday has three extra days of reports.
