@@ -10,6 +10,7 @@ Working with it, such as `2 .* table`, gives a plain matrix.
 - `days`: the date of the case for each column.
 - `today`: the last date that reports are known for.
 - `left_out`: how many reports known by `today` are not in the table, by reason: `no_date`, `before_case`, `after_max_delay` and `outside_days`.
+  It is empty for a table from [`as_of`](@ref).
 
 # Examples
 
@@ -152,6 +153,7 @@ julia> diff([0; totals])
 - `logpdf(laws, table)`: the score of the counts that are known, for a fit.
 - `logpdf(delay, table)`: the score of a delay alone.
 - [`complete`](@ref): draw the counts that are not known yet.
+- [`as_of`](@ref): the table as it stood on an earlier date.
 - [`reported_by`](@ref): the share of each day's cases reported so far, for a delay.
 """
 function reporting_table(
