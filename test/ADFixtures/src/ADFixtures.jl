@@ -164,6 +164,18 @@ function _nowcast(θ, cases)
 end
 poisson_score(expected, table) = logpdf(Poisson.(expected), table)
 
+# A series published on several dates, out of order and one of them twice.
+const PRINTED = [DAYS[17], DAYS[9], last(DAYS), DAYS[9], DAYS[12]]
+function _printed(θ, cases)
+    delay = truncated_ad_safe(LogNormal(θ[1], exp(θ[2])); upper = 25)
+    weekly = weekday_effect(
+        delay, _week(θ[3], θ[4]); days = DAYS, max_delay = 25
+    )
+    steady = reported_by(delay, PRINTED; days = DAYS, max_delay = 25)
+    shares = steady .+ reported_by(weekly, PRINTED)
+    return _score(vec(exp.(cases) .* shares))
+end
+
 # A delay alone, scored on a table with a day that has no reports. The holiday
 # is closed, so its chance is exactly zero, and it has no reports either.
 const REPORTED = [
@@ -271,6 +283,10 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             ),
             (
                 "nowcast", _nowcast, [1.0, -0.7, -1.0, -0.5],
+                (Constant(cases),),
+            ),
+            (
+                "published on many dates", _printed, [1.0, -0.7, -1.0, -0.5],
                 (Constant(cases),),
             ),
             ("delay alone", _delay_alone, [1.0, -0.7, -1.0, -0.5], ()),

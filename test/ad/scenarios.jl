@@ -170,6 +170,14 @@ end
             x .* reported_by(weekday_effect(p, week(θ); days = DAYS), SUNDAY)
         ),
         (θ, p, w, x) -> reports(changed_on(WHOLE, CHANGE => fitted(θ)), x),
+        (θ, p, w, x) -> score(
+            x .* reported_by(
+                weekday_effect(p, week(θ); days = DAYS), [SUNDAY, CHANGE]
+            )
+        ),
+        (θ, p, w, x) -> score(
+            exp(θ[1]) .* x .* reported_by(p, [SUNDAY, CHANGE]; days = DAYS)
+        ),
         (θ, p, w, x) -> poisson_score(
             weekday_effect(p, week(θ); days = DAYS).chances .* x', TABLE
         ),

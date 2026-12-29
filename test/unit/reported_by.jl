@@ -77,3 +77,34 @@ end
     @inferred reported_by(weekly, last(days))
     @inferred reported_by(LogNormal(1.0, 0.5), last(days); days)
 end
+
+@testitem "Many dates are a column each" setup = [Snapshots] begin
+    weekly = weekday_effect(base, weekend; days)
+    # Out of order, one of them twice, and one before every case.
+    dates = [days[20], days[3], last(days), days[20], first(days) - Day(2)]
+    for (shares, one) in (
+            (reported_by(weekly, dates), date -> reported_by(weekly, date)),
+            (
+                reported_by(base, dates; days),
+                date -> reported_by(base, date; days),
+            ),
+            (
+                reported_by(LogNormal(1.0, 0.5), dates; days),
+                date -> reported_by(LogNormal(1.0, 0.5), date; days),
+            ),
+        )
+        @test size(shares) == (length(days), length(dates))
+        for (k, date) in enumerate(dates)
+            @test shares[:, k] ≈ one(date)
+        end
+        @test shares[:, 1] == shares[:, 4]
+    end
+    # Fewer days than the delay, and no dates.
+    @test reported_by(base, days[1:2]; days = days[1:2]) ≈ [0.4 0.7; 0.0 0.4]
+    @test size(reported_by(weekly, Date[])) == (length(days), 0)
+    @test_throws "days` that run to it" reported_by(
+        weekly, [days[1], last(days) + Day(1)]
+    )
+    @inferred reported_by(weekly, dates)
+    @inferred reported_by(base, dates; days)
+end
