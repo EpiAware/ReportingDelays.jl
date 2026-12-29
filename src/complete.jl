@@ -39,27 +39,16 @@ false
 
 # See also
 - [`reporting_table`](@ref): the table, from a line list.
+- `logpdf(laws, table)`: the score of the counts that are known.
 """
 complete(laws, table) = complete(default_rng(), laws, table)
 function complete(
         rng::AbstractRNG, laws::AbstractArray{<:UnivariateDistribution},
         table::AbstractArray
     )
-    size(laws) == size(table) || throw(
-        DimensionMismatch(
-            "`laws` has a distribution for each count; got $(size(laws)) " *
-                "distributions for $(size(table)) counts"
-        )
-    )
+    _check_laws(laws, table)
     return map(laws, table) do law, count
         ismissing(count) ? rand(rng, law) : count
     end
 end
-function complete(::AbstractRNG, laws, table)
-    throw(
-        ArgumentError(
-            "give a distribution for each count, such as " *
-                "`Poisson.(expected)`; got $(typeof(laws))"
-        )
-    )
-end
+complete(::AbstractRNG, laws, table) = _throw_laws(laws)

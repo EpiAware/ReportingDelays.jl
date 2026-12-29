@@ -89,15 +89,8 @@ delay = to_wren(
 )
 nothing #hide
 
-# The expected counts are the chances of each delay times the cases of each day,
-# and only the known counts are scored.
-
-function score(expected, table)
-    return sum(
-        logpdf(Poisson(m), n) for (m, n) in zip(expected, table)
-            if !ismissing(n)
-    )
-end
+# The expected counts are the chances of each delay times the cases of each day.
+# `logpdf` scores the known counts and skips the others.
 
 @wren function nowcast(cases, delay, table)
     log_cases = trend ~ cases
@@ -105,7 +98,7 @@ end
     weekend ~ Normal(0, 1)
     chances = by_weekday(law, weekend).chances
     @track expected = chances .* exp.(log_cases)'
-    @addloglikelihood score(expected, table)
+    @addloglikelihood logpdf(Poisson.(expected), table)
 end
 
 chain = Wren.nuts(
@@ -118,7 +111,8 @@ chain = Wren.nuts(
 
 # ## The nowcast
 #
-# `complete` keeps the known counts and draws the others, here from a Poisson.
+# `complete` takes the same distributions, keeps the known counts and draws the
+# others.
 # Each draw of the fit gives a total for every day.
 
 totals = [

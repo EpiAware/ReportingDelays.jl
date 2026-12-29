@@ -149,6 +149,7 @@ julia> diff([0; totals])
 ```
 
 # See also
+- `logpdf(laws, table)`: the score of the counts that are known, for a fit.
 - [`complete`](@ref): draw the counts that are not known yet.
 - [`reported_by`](@ref): the share of each day's cases reported so far, for a delay.
 """

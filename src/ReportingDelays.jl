@@ -20,6 +20,7 @@ module ReportingDelays
 # continuous delay, which come from double interval censoring it.
 using CensoredDistributions: CensoredDistributions
 import ComposableRecurrences: Convolution
+import Distributions: logpdf
 using ComposableRecurrences: Primary, TimeVarying, delay_lags, delay_masses
 using Dates: Date, Day, dayofweek
 using Distributions: DiscreteNonParametric, UnivariateDistribution
@@ -47,6 +48,7 @@ include("released_on.jl")
 include("thin.jl")
 include("reported_by.jl")
 include("reporting_table.jl")
+include("score.jl")
 include("complete.jl")
 include("precompile.jl")
 

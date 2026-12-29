@@ -160,10 +160,7 @@ function _nowcast(θ, cases)
         delay, _week(θ[3], θ[4]); days = DAYS, max_delay = 5
     )
     expected = weekly.chances .* exp.(cases)'
-    return sum(
-        logpdf(Poisson(m), n) for (m, n) in zip(expected, TABLE)
-            if !ismissing(n)
-    )
+    return logpdf(Poisson.(expected), TABLE)
 end
 
 # A share reported that changes over the days, before a weekend effect.
