@@ -160,8 +160,9 @@ function _nowcast(θ, cases)
         delay, _week(θ[3], θ[4]); days = DAYS, max_delay = 5
     )
     expected = weekly.chances .* exp.(cases)'
-    return logpdf(Poisson.(expected), TABLE)
+    return poisson_score(expected, TABLE)
 end
+poisson_score(expected, table) = logpdf(Poisson.(expected), table)
 
 # A share reported that changes over the days, before a weekend effect.
 function _shares(θ, cases)

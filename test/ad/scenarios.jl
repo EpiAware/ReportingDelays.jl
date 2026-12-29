@@ -40,6 +40,7 @@ end
 ] begin
     using ADFixtures: scenarios
     using DifferentiationInterface: unwrap
+    using ADFixtures: poisson_score
     using ForwardDiff: ForwardDiff
     using ReverseDiff: ReverseDiff
 
@@ -125,12 +126,8 @@ end
             x .* reported_by(weekday_effect(p, week(θ); days = DAYS), SUNDAY)
         ),
         (θ, p, w, x) -> reports(changed_on(WHOLE, CHANGE => fitted(θ)), x),
-        # A Poisson score, but for a constant, of the counts that are known.
-        (θ, p, w, x) -> sum(
-            n * log(m) - m for (m, n) in zip(
-                    weekday_effect(p, week(θ); days = DAYS).chances .* x',
-                    TABLE
-                ) if !ismissing(n)
+        (θ, p, w, x) -> poisson_score(
+            weekday_effect(p, week(θ); days = DAYS).chances .* x', TABLE
         ),
     )
 
