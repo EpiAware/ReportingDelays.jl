@@ -163,12 +163,12 @@ draw(
 # ```
 #
 # **Totals that fall when reports are withdrawn.**
-# Put this line in the same chain, just before the last one.
+# Put this in place of the `@transform` line above.
 # It moves each correction back to the reports it corrects, and keeps the last
 # total:
 #
 # ```julia
-# @transform(:total = reverse(accumulate(min, reverse(:total))))
+# @transform(:new = diff([0; reverse(accumulate(min, reverse(:total)))]))
 # ```
 #
 # It uses later reports, so leave out those after `today` first.
