@@ -77,6 +77,7 @@ Every day is there, and two things are kept apart:
 
 Reports after `today` are ignored, so an earlier `today` gives the table as it stood then.
 Other reports that have no place in the table are left out, and it says how many and why.
+It counts by day and not by week, and a report with no case date is only counted as left out.
 
 # Arguments
 - `cases`: the date of the case, for each report.

@@ -191,6 +191,9 @@ draw(
 # **The data as they were.**
 # An earlier `today` gives the table as it stood on that date, to see how a
 # nowcast would have done.
+#
+# `reporting_table` counts by day and not by week, and a report with no case date
+# is only counted as left out.
 
 # ## Related work
 #
