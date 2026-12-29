@@ -7,32 +7,57 @@
 # registry. This starter seed covers every backend the kit knows about; add
 # or trim backends and categories to match the package afterwards.
 
-@testitem "ForwardDiff gradients (marginal)" tags = [:ad, :forwarddiff] setup = [ADHelpers] begin
+# A report at a delay with no chance scores -Inf, and the gradient is finite and
+# never NaN, so that a sampler moves on.
+@testsnippet NoChance begin
+    using ADFixtures: ADFixtures, impossible_delays
+    using DifferentiationInterface: value_and_gradient
+
+    function test_no_chance(name)
+        listed = ADFixtures.backends()
+        backend = only(b.backend for b in listed if b.name == name)
+        for (model, θ) in impossible_delays()
+            value, gradient = value_and_gradient(model, backend, θ)
+            @test value == -Inf
+            @test all(isfinite, gradient)
+        end
+        return nothing
+    end
+end
+
+@testitem "ForwardDiff gradients (marginal)" tags = [:ad, :forwarddiff] setup = [ADHelpers, NoChance] begin
     test_working_backend("ForwardDiff")
+    test_no_chance("ForwardDiff")
 end
 
-@testitem "ReverseDiff (tape) gradients (marginal)" tags = [:ad, :reversediff] setup = [ADHelpers] begin
+@testitem "ReverseDiff (tape) gradients (marginal)" tags = [:ad, :reversediff] setup = [ADHelpers, NoChance] begin
     test_working_backend("ReverseDiff (tape)")
+    test_no_chance("ReverseDiff (tape)")
 end
 
-@testitem "ReverseDiff (compiled) gradients (marginal)" tags = [:ad, :reversediff_compiled] setup = [ADHelpers] begin
+@testitem "ReverseDiff (compiled) gradients (marginal)" tags = [:ad, :reversediff_compiled] setup = [ADHelpers, NoChance] begin
     test_working_backend("ReverseDiff (compiled)")
+    test_no_chance("ReverseDiff (compiled)")
 end
 
-@testitem "Enzyme forward gradients (marginal)" tags = [:ad, :enzyme, :enzyme_forward] setup = [ADHelpers] begin
+@testitem "Enzyme forward gradients (marginal)" tags = [:ad, :enzyme, :enzyme_forward] setup = [ADHelpers, NoChance] begin
     test_working_backend("Enzyme forward")
+    test_no_chance("Enzyme forward")
 end
 
-@testitem "Enzyme reverse gradients (marginal)" tags = [:ad, :enzyme, :enzyme_reverse] setup = [ADHelpers] begin
+@testitem "Enzyme reverse gradients (marginal)" tags = [:ad, :enzyme, :enzyme_reverse] setup = [ADHelpers, NoChance] begin
     test_working_backend("Enzyme reverse")
+    test_no_chance("Enzyme reverse")
 end
 
-@testitem "Mooncake reverse gradients (marginal)" tags = [:ad, :mooncake, :mooncake_reverse] setup = [ADHelpers] begin
+@testitem "Mooncake reverse gradients (marginal)" tags = [:ad, :mooncake, :mooncake_reverse] setup = [ADHelpers, NoChance] begin
     test_working_backend("Mooncake reverse")
+    test_no_chance("Mooncake reverse")
 end
 
-@testitem "Mooncake forward gradients (marginal)" tags = [:ad, :mooncake, :mooncake_forward] setup = [ADHelpers] begin
+@testitem "Mooncake forward gradients (marginal)" tags = [:ad, :mooncake, :mooncake_forward] setup = [ADHelpers, NoChance] begin
     test_working_backend("Mooncake forward")
+    test_no_chance("Mooncake forward")
 end
 
 @testitem "A compiled tape follows the model to new parameters" tags = [
@@ -51,6 +76,25 @@ end
             g = ReverseDiff.gradient!(similar(θ), tape, θ)
             @test g ≈ ForwardDiff.gradient(target, θ) rtol = 1.0e-6
         end
+    end
+end
+
+@testitem "A compiled tape moves between delays that can and cannot be" tags = [
+    :ad, :reversediff_compiled,
+] begin
+    using ADFixtures: impossible_delays
+    using ForwardDiff: ForwardDiff
+    using ReverseDiff: ReverseDiff
+    using ReverseDiff.DiffResults: DiffResults
+
+    model, impossible = last(impossible_delays())
+    possible = [1.0, -0.7, -1.0, -0.5]
+    for (at, to) in ((possible, impossible), (impossible, possible))
+        tape = ReverseDiff.compile(ReverseDiff.GradientTape(model, at))
+        result = DiffResults.GradientResult(to)
+        ReverseDiff.gradient!(result, tape, to)
+        @test DiffResults.value(result) ≈ model(to)
+        @test DiffResults.gradient(result) ≈ ForwardDiff.gradient(model, to)
     end
 end
 

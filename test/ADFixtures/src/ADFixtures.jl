@@ -164,6 +164,37 @@ function _nowcast(θ, cases)
 end
 poisson_score(expected, table) = logpdf(Poisson.(expected), table)
 
+# A delay alone, scored on a table with a day that has no reports. The holiday
+# is closed, so its chance is exactly zero, and it has no reports either.
+const REPORTED = [
+    (day, day + Day(d)) for day in DAYS for d in (0, 1, 2, 4)
+        if day != last(DAYS) - Day(6) && day + Day(d) != HOLIDAY
+]
+const SPREAD = reporting_table(
+    first.(REPORTED), last.(REPORTED), [1 + i % 5 for i in eachindex(REPORTED)];
+    today = last(DAYS), max_delay = 5, days = DAYS
+)
+function _closed(θ)
+    delay = truncated_ad_safe(LogNormal(θ[1], exp(θ[2])); upper = 5)
+    weekly = weekday_effect(
+        delay, _week(θ[3], θ[4]); days = DAYS, max_delay = 5
+    )
+    return report_date_effect(
+        weekly, date -> date == HOLIDAY ? -Inf : zero(θ[1])
+    )
+end
+_delay_alone(θ) = logpdf(_closed(θ), SPREAD)
+
+# Models that give reports a delay with no chance, and a point for each: a
+# report on the closed day, and a delay so long that nothing is seen so far.
+function impossible_delays()
+    θ = [1.0, -0.7, -1.0, -0.5]
+    return (
+        (θ -> logpdf(_closed(θ), TABLE), θ),
+        (_delay_alone, [6.0, -3.0, -1.0, -0.5]),
+    )
+end
+
 # A share reported that changes over the days, before a weekend effect.
 function _shares(θ, cases)
     delay = changed_on(
@@ -242,6 +273,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
                 "nowcast", _nowcast, [1.0, -0.7, -1.0, -0.5],
                 (Constant(cases),),
             ),
+            ("delay alone", _delay_alone, [1.0, -0.7, -1.0, -0.5], ()),
             (
                 "share reported by day", _shares, [-1.0, -0.5, 0.3, 0.05],
                 (Constant(cases),),
