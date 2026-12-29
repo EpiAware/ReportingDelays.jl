@@ -41,10 +41,23 @@ function logpdf(
     none = zero(logpdf(first(laws), 0))
     total = none + none
     for (law, count) in zip(laws, table)
-        ismissing(count) || (total += logpdf(law, count))
+        ismissing(count) || (total += _score_count(law, count))
     end
     return total
 end
+@doc raw"""
+The log chance of one count.
+A count of zero is written out for the laws whose slope is `NaN` in some backends when nothing is expected, such as on a closed day.
+"""
+_score_count(law, count) = logpdf(law, count)
+function _score_count(law::Poisson, count)
+    return iszero(count) ? -mean(law) : logpdf(law, count)
+end
+function _score_count(law::Binomial, count)
+    iszero(count) || return logpdf(law, count)
+    return ntrials(law) * log1p(-succprob(law))
+end
+
 function logpdf(laws::AbstractArray{<:Real}, table::ReportingTable)
     return _throw_laws(laws)
 end
