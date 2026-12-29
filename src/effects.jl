@@ -250,13 +250,12 @@ end
 The effects, with an infinite one taken as fixed.
 The hazard is flat there, at zero or one, but a slope that came with the infinity is often `NaN` and would spread to the chances.
 """
-function _settled(effects)
-    return map(x -> forward_differentiated(_settle, _Effect(x)), effects)
-end
-function _settle(effect)
-    x = effect.value
-    return isinf(primal(x)) ? oftype(x, primal(x)) : x
-end
+_settled(effects) = map(_settle, effects)
+# Plain numbers take a branch, as `forward_differentiated` is slow in Enzyme.
+_settle(x::Union{AbstractFloat, Integer}) = _fixed_if_infinite(x)
+_settle(x::Real) = forward_differentiated(_fixed_if_infinite, _Effect(x))
+_fixed_if_infinite(effect) = _fixed_if_infinite(effect.value)
+_fixed_if_infinite(x::Real) = isinf(primal(x)) ? oftype(x, primal(x)) : x
 
 @doc raw"""
 One effect, in a type of its own so that a compiled ReverseDiff tape looks at it again on every replay.
