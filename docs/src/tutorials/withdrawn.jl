@@ -5,13 +5,12 @@
 # Until then they are in the counts.
 # This tutorial works out the reports added and the reports removed on each day,
 # in one line each.
+#
+# The example below also uses Distributions, AlgebraOfGraphics, CairoMakie and
+# DataFramesMeta.
 
 using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
-
-# Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics,
-# CairoMakie and DataFramesMeta for the plots.
-# [Set up](@ref setup) shows how to get them.
 
 # ## Cases, a delay and the errors
 #

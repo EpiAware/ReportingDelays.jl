@@ -40,8 +40,8 @@ function logpdf(
     # Two zeros are added, so that ReverseDiff gives the sum one type.
     none = zero(logpdf(first(laws), 0))
     total = none + none
-    for (law, count) in zip(laws, table)
-        ismissing(count) || (total += _score_count(law, count))
+    for t in axes(table, 2), d in 1:_known(table, t)
+        total += _score_count(laws[d, t], table.zero_filled[d, t])
     end
     return total
 end
@@ -147,7 +147,8 @@ function logpdf(delay::DelayByDay, table::ReportingTable)
     for t in axes(table, 2)
         chances = _Chances(delay.chances[:, t])
         total += forward_differentiated(
-            _score_day, chances, Constant(table.counts[:, t])
+            _score_day, chances, Constant(table.zero_filled), Constant(t),
+            Constant(_known(table, t))
         )
     end
     return total
@@ -164,15 +165,15 @@ map_params(f::F, chances::_Chances) where {F} =
     _Chances(map(f, chances.values))
 
 @doc raw"""
-The multinomial score of the counts known for one day, under the chances of their delays divided by their sum.
+The multinomial score of the first `known` counts of day `t`, under the chances of their delays divided by their sum.
 It is `-Inf` for a report at a delay with no chance, and 0 with no reports.
 """
-function _score_day(chances::_Chances, counts)
+function _score_day(chances::_Chances, counts, t, known)
     p = chances.values
     none = zero(eltype(p)) + zero(eltype(p))
-    total, share, reports = none, none, 0
-    for (d, count) in enumerate(counts)
-        ismissing(count) && break
+    total, share, reports = none, none, zero(eltype(counts))
+    for d in 1:known
+        count = counts[d, t]
         chance = d <= length(p) ? p[d] : none
         share += chance
         count > 0 || continue

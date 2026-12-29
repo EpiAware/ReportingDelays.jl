@@ -3,21 +3,16 @@
 # The latest cases are always too few, as some have not been reported yet.
 # A nowcast says how many there will be.
 # This tutorial makes one from a line list, with fewer reports at weekends.
+#
+# The example below also uses Distributions, ComposableTimeSeries,
+# DistributionsInference, Wren, VarNames, Enzyme, AlgebraOfGraphics, CairoMakie
+# and DataFramesMeta.
 
 using ReportingDelays, Distributions, Dates, Random
 using ComposableTimeSeries: RandomWalk
 using DistributionsInference: to_wren, with_priors
 using Wren, VarNames, Enzyme
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
-
-# Besides ReportingDelays, this page loads:
-#
-# - Distributions, for the delay and the counts.
-# - ComposableTimeSeries, for how cases change from day to day.
-# - DistributionsInference, Wren, VarNames and Enzyme, to fit the model.
-# - AlgebraOfGraphics, CairoMakie and DataFramesMeta, for the plots.
-#
-# [Set up](@ref setup) shows how to get them.
 
 # ## A line list
 #

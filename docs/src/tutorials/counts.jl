@@ -3,6 +3,10 @@
 # Most data are a count of reports for each day.
 # This tutorial works back from those counts to the cases on each day, with fewer
 # reports at weekends.
+#
+# The example below also uses Distributions, ComposableTimeSeries,
+# DistributionsInference, ReparameterisedDistributions, Wren, VarNames, Enzyme,
+# AlgebraOfGraphics, CairoMakie and DataFramesMeta.
 
 using ReportingDelays, Distributions, Dates, Random
 using ComposableTimeSeries: RandomWalk
@@ -10,15 +14,6 @@ using DistributionsInference: to_wren
 using ReparameterisedDistributions: reparameterise
 using Wren, VarNames, Enzyme
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
-
-# Besides ReportingDelays, this page loads:
-#
-# - Distributions and ReparameterisedDistributions, for the delay and the counts.
-# - ComposableTimeSeries, for how cases change from day to day.
-# - DistributionsInference, Wren, VarNames and Enzyme, to fit the model.
-# - AlgebraOfGraphics, CairoMakie and DataFramesMeta, for the plots.
-#
-# [Set up](@ref setup) shows how to get them.
 
 # ## Cases and reports
 #

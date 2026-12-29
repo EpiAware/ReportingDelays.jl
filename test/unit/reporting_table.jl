@@ -183,3 +183,53 @@ end
     @test_throws "such as `as_of(table, Date(2026, 2, 1))`" as_of(table, 3)
     @test_throws "table from `reporting_table`" as_of(Matrix(table), today)
 end
+
+@testitem "What is known follows from the dates" setup = [LineLists] begin
+    cases, reports = line_list(StableRNG(8), 300)
+    # Some days are after `today`, so none of their counts are known.
+    days = start:Day(1):(today + Day(2))
+    for counts in (nothing, fill(0.5, 300))
+        table = reporting_table(
+            cases, reports, counts; today, max_delay = 5, days
+        )
+        T = counts === nothing ? Int : Float64
+        for held in (table, as_of(table, today - Day(3)))
+            # An array that can hold `missing` can give wrong gradients.
+            @test held.zero_filled isa Matrix{T}
+            @test eltype(held) == Union{Missing, T}
+            for (t, day) in enumerate(days)
+                known = ReportingDelays.known_counts(held, t)
+                @test eltype(known) == T
+                @test length(known) == count(<=(held.today), day .+ Day.(0:5))
+                @test known == collect(skipmissing(held[:, t]))
+                @test all(ismissing, held[(length(known) + 1):end, t])
+            end
+        end
+        @inferred Union{Missing, T} table[1, 1]
+        @inferred ReportingDelays.known_counts(table, 1)
+        @test_throws BoundsError ReportingDelays.known_counts(
+            table, length(days) + 1
+        )
+    end
+end
+
+@testitem "A past table holds no later report" setup = [LineLists] begin
+    # Every report is made after the date asked for, or on it.
+    date = start + Day(4)
+    cases = fill(start, 6)
+    reports = start .+ Day.(4:9)
+    table = reporting_table(cases, reports; today, max_delay = 10)
+    then = as_of(table, date)
+    @test sum(table.zero_filled) == 6
+    @test sum(then.zero_filled) == 1
+    @test then.zero_filled !== table.zero_filled
+end
+
+@testitem "A table is only made by reporting_table" setup = [
+    LineLists,
+] begin
+    days = start:Day(1):(start + Day(1))
+    @test_throws "make a table with `reporting_table`" (
+        ReportingDelays.ReportingTable([1 2; 0 0], days, last(days), (;))
+    )
+end

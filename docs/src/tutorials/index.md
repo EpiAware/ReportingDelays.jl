@@ -6,15 +6,12 @@ If you know EpiNow2 or epinowcast, the ideas will be familiar: a delay from case
 
 ## [Set up](@id setup)
 
-Each page names the packages it loads.
-The docs environment of the repository has them all, at versions that work together:
-
-```sh
-git clone https://github.com/EpiAware/ReportingDelays.jl
-cd ReportingDelays.jl
-julia --project=docs -e 'using Pkg; Pkg.instantiate()'
-julia --project=docs
+```julia
+using Pkg
+Pkg.add("ReportingDelays")
 ```
+
+Each page names the other packages it uses.
 
 ## Where to start
 
