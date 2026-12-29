@@ -24,7 +24,8 @@ import Distributions: logpdf
 import EpiAwareADTools: map_params
 using ComposableRecurrences: Primary, TimeVarying, delay_lags, delay_masses
 using Dates: Date, Day, dayofweek
-using Distributions: DiscreteNonParametric, UnivariateDistribution
+using Distributions: Binomial, DiscreteNonParametric, Poisson,
+    UnivariateDistribution, mean, ntrials, succprob
 using EpiAwareADTools: Constant, forward_differentiated, nondifferentiable,
     primal
 import ModifiedDistributions: thin
