@@ -176,6 +176,22 @@ function _printed(θ, cases)
     return _score(vec(exp.(cases) .* shares))
 end
 
+# The rows of a long table, out of order, some of them twice and one before its
+# case, with days that no row reads.
+const ROWS = [
+    (DAYS[t], DAYS[t] + Day(d)) for d in (3, 0, 9, 0, 1, -1), t in (12, 5, 6)
+]
+function _listed(θ, cases)
+    delay = truncated_ad_safe(LogNormal(θ[1], exp(θ[2])); upper = 25)
+    weekly = weekday_effect(
+        delay, _week(θ[3], θ[4]); days = DAYS, max_delay = 25
+    )
+    on, by = vec(first.(ROWS)), vec(last.(ROWS))
+    steady = reported_by(delay, on, by; days = DAYS, max_delay = 25)
+    shares = steady .+ reported_by(weekly, on, by)
+    return _score(exp.(cases[(on .- first(DAYS)) .÷ Day(1) .+ 1]) .* shares)
+end
+
 # A delay alone, scored on a table with a day that has no reports. The holiday
 # is closed, so its chance is exactly zero, and it has no reports either.
 const REPORTED = [
@@ -287,6 +303,10 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             ),
             (
                 "published on many dates", _printed, [1.0, -0.7, -1.0, -0.5],
+                (Constant(cases),),
+            ),
+            (
+                "rows of a long table", _listed, [1.0, -0.7, -1.0, -0.5],
                 (Constant(cases),),
             ),
             ("delay alone", _delay_alone, [1.0, -0.7, -1.0, -0.5], ()),

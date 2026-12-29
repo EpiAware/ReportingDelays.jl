@@ -25,7 +25,8 @@ import EpiAwareADTools: map_params
 using ComposableRecurrences: Primary, TimeVarying, delay_lags, delay_masses
 using Dates: Date, Day, dayofweek
 using Distributions: DiscreteNonParametric, UnivariateDistribution
-using EpiAwareADTools: Constant, forward_differentiated, primal
+using EpiAwareADTools: Constant, forward_differentiated, nondifferentiable,
+    primal
 import ModifiedDistributions: thin
 using ModifiedDistributions: apply_date_effects
 using PrecompileTools: @compile_workload, @setup_workload
