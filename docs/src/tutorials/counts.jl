@@ -10,6 +10,15 @@ using ReparameterisedDistributions: reparameterise
 using Wren, VarNames, Enzyme
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 
+# Besides ReportingDelays, this page loads:
+#
+# - Distributions and ReparameterisedDistributions, for the delay and the counts.
+# - ComposableTimeSeries, for how cases change from day to day.
+# - Wren, VarNames and Enzyme, to fit the model.
+# - AlgebraOfGraphics, CairoMakie and DataFramesMeta, for the plots.
+#
+# [Set up](@ref setup) shows how to get them.
+
 # ## Cases and reports
 #
 # The reports run for six weeks.
@@ -28,6 +37,8 @@ function expected_reports(cases, saturday, sunday)
 end
 nothing #hide
 
+# `expected_reports` gives the reports to expect on each day, for any cases and
+# weekend effects.
 # The delay before the weekend effects is held fixed.
 # Counts by day of report say little about it on their own, so it comes from
 # elsewhere, such as [a line list](@ref linelist).
@@ -48,6 +59,8 @@ reports = rand.(
 )
 nothing #hide
 
+# `reports` are the data, and the model does not see `true_cases`.
+
 # ## The model
 #
 # Cases follow a random walk on the log scale, built from a step for each day.
@@ -59,6 +72,9 @@ function walk(start, sd, steps)
     )
     return exp.(log_cases)
 end
+nothing #hide
+
+# A small `sd` keeps the cases of one day close to those of the day before.
 
 @wren function counts_model(reports, n)
     start ~ Normal(3, 1)
@@ -72,11 +88,16 @@ end
     laws = counts.(expected, overdispersion)
     @addloglikelihood sum(logpdf.(laws, reports))
 end
+nothing #hide
+
+# The model has the same steps as the simulation, with a prior for each unknown.
 
 chain = Wren.nuts(
     Xoshiro(1), counts_model(reports, length(days)), 500, 1;
     init = Xoshiro(1), progress = false
 );
+
+# `chain` holds 500 draws of the cases, the effects and the overdispersion.
 
 # ## The reports
 

@@ -70,8 +70,9 @@ function changed_on(before, changes...; days = nothing, max_delay = nothing)
     )
 end
 
-# The chance of a report in row `d` for a case on day `t`, zero past the end of
-# a delay shorter than the others.
+@doc raw"""
+The chance of a report in row `d` for a case on day `t`, zero past the end of a delay shorter than the others.
+"""
 _chance(p, d, t) = d <= size(p, 1) ? _at(p, d, t) : zero(eltype(p))
 _at(p::AbstractVector, d, t) = p[d]
 _at(p::AbstractMatrix, d, t) = p[d, t]

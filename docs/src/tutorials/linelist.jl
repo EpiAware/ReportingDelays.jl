@@ -11,6 +11,14 @@ using DistributionsInference: from_inference, to_wren
 using ModifiedDistributions: get_dist
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 
+# Besides ReportingDelays, this page loads:
+#
+# - Distributions and ModifiedDistributions, for the delays.
+# - DistributionsInference, Wren, VarNames and Enzyme, to fit them.
+# - AlgebraOfGraphics, CairoMakie and DataFramesMeta, for the plots.
+#
+# [Set up](@ref setup) shows how to get them.
+
 # ## A line list
 #
 # The delay has a median of about 4 days and is never more than 30.
@@ -28,6 +36,8 @@ end
 law = LogNormal(1.4, 0.6)
 delay = by_weekday(law, -1.0, -1.5)
 
+# This is the delay with its weekend effects, for a case on each of the days.
+#
 # Cases grow by 7% a day.
 # [`delay_on`](@ref) gives the delay for each day, and `get_dist` leaves out the
 # share reported, as everyone in a line list has been reported.
@@ -80,6 +90,8 @@ function cut_score(delay, by_day)
 end
 nothing #hide
 
+# `cut_score` is the log chance of the whole line list for any delay.
+
 # ## Fit the delay and the effects together
 #
 # `with_priors` gives the delay its priors, and `to_wren` makes it a part of a
@@ -107,6 +119,8 @@ function fit(score)
     )
 end
 chain = fit(cut_score);
+
+# `chain` holds 500 draws of the delay and the two effects.
 
 # ## The delay
 #
