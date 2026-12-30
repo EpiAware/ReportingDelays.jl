@@ -2,6 +2,8 @@
 
 The latest cases are always too few, as some have not been reported yet. A nowcast says how many there will be. This tutorial makes one from a line list, with fewer reports at weekends.
 
+The example below also uses Distributions, ComposableTimeSeries, DistributionsInference, Wren, VarNames, Enzyme, AlgebraOfGraphics, CairoMakie and DataFramesMeta.
+
 ```julia
 using ReportingDelays, Distributions, Dates, Random
 using ComposableTimeSeries: RandomWalk
@@ -9,17 +11,6 @@ using DistributionsInference: to_wren, with_priors
 using Wren, VarNames, Enzyme
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 ```
-
-Besides ReportingDelays, this page loads:
-- Distributions, for the delay and the counts.
-
-- ComposableTimeSeries, for how cases change from day to day.
-
-- DistributionsInference, Wren, VarNames and Enzyme, to fit the model.
-
-- AlgebraOfGraphics, CairoMakie and DataFramesMeta, for the plots.
-
-[Set up](/tutorials/index#setup) shows how to get them.
 
 ## A line list
 
@@ -118,17 +109,14 @@ To fit the delay alone, with no model of cases, use `logpdf(by_weekday(law, week
 
 ## The nowcast
 
-`complete` takes the same distributions, keeps the known counts and draws the others. Each draw of the fit gives a total for every day.
+`final_totals` takes the same distributions, keeps the known counts and draws the others. Each draw of the fit gives a total for every day.
 
 ```julia
-totals = [
-    vec(sum(complete(Xoshiro(i), Poisson.(expected), table); dims = 1))
-        for (i, expected) in enumerate(chain[@vn(expected)])
-]
-at = reduce(hcat, totals)
+laws = [Poisson.(expected) for expected in chain[@vn(expected)]]
+totals = final_totals(Xoshiro(1), laws, table)
 band = DataFrame(
-    day = days, lower = quantile.(eachrow(at), 0.05),
-    upper = quantile.(eachrow(at), 0.95)
+    day = days, lower = quantile.(eachrow(totals), 0.05),
+    upper = quantile.(eachrow(totals), 0.95)
 )
 draw(
     bars + data(band) * mapping(:day, :lower, :upper) *
@@ -178,7 +166,7 @@ It uses later reports, so leave out those after `today` first. To model the with
 )
 ```
 
-**The data as they were.** An earlier `today` gives the table as it stood on that date, to see how a nowcast would have done.
+**The data as they were.** `as_of(table, date)` gives the table as it stood on an earlier date, to see how a nowcast would have done.
 
 `reporting_table` counts by day and not by week, and a report with no case date is only counted as left out.
 

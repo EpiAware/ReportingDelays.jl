@@ -2,12 +2,12 @@
 
 Many surveillance systems report fewer cases at weekends. This tutorial builds a delay with a weekend effect, shows what it does to the reports, and adds a public holiday.
 
+The example below also uses Distributions, AlgebraOfGraphics, CairoMakie and DataFramesMeta.
+
 ```julia
 using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 ```
-
-Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics, CairoMakie and DataFramesMeta for the plots. [Set up](/tutorials/index#setup) shows how to get them.
 
 ## The delay before any effects
 
@@ -23,7 +23,7 @@ draw(
 )
 ```
 
-![](aghsvsp.png){width=600px height=450px}
+![](nzeaytw.png){width=600px height=450px}
 
 The curve is smooth, so any dips in the reports come from the reporting.
 
@@ -58,7 +58,7 @@ draw(
 )
 ```
 
-![](ojtlugn.png){width=600px height=450px}
+![](wmjyvui.png){width=600px height=450px}
 
 A case on a Thursday is less likely to be reported two or three days later, as those days are the weekend, and is most often reported on the Monday, four days later.
 
@@ -85,7 +85,7 @@ draw(
 )
 ```
 
-![](vdgtpab.png){width=600px height=450px}
+![](xcosfur.png){width=600px height=450px}
 
 With the effect, reports dip every weekend and catch up on Mondays, so the highest day is a Monday and not the day the plain delay gives.
 
@@ -117,6 +117,6 @@ draw(
 )
 ```
 
-![](gkvtqvh.png){width=600px height=450px}
+![](edqxara.png){width=600px height=450px}
 
 The reports missed on the Monday arrive on the Tuesday and the days after.

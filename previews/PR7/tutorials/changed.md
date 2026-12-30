@@ -2,12 +2,12 @@
 
 Reporting can speed up or slow down, for example when a laboratory changes how it works. This tutorial switches from a slow delay to a fast one and shows what that does to the reports.
 
+The example below also uses Distributions, AlgebraOfGraphics, CairoMakie and DataFramesMeta.
+
 ```julia
 using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 ```
-
-Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics, CairoMakie and DataFramesMeta for the plots. [Set up](/tutorials/index#setup) shows how to get them.
 
 ## Two delays and a date
 
@@ -45,7 +45,7 @@ draw(
 )
 ```
 
-![](nshrnve.png){width=600px height=450px}
+![](crftkmm.png){width=600px height=450px}
 
 Reports rise after the change, marked by the dashed line, though there are no more cases than before. Late reports of old cases arrive at the same time as quick reports of new ones. Read without the delay, this would look like an outbreak.
 
@@ -75,7 +75,7 @@ draw(
 )
 ```
 
-![](yentadx.png){width=600px height=450px}
+![](xmjjubt.png){width=600px height=450px}
 
 The rise after the change is still there, with a dip each weekend on top.
 
@@ -106,6 +106,6 @@ draw(
 )
 ```
 
-![](xbfsmek.png){width=600px height=450px}
+![](aykhzzy.png){width=600px height=450px}
 
 Reports settle at the share times the 100 cases a day. The faster delay gives a rise that passes, and the larger share one that stays.

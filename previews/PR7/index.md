@@ -13,22 +13,12 @@ Build reporting delays that change with the date, such as fewer reports at weeke
 
 ## Installation
 
-The example below also uses Distributions, and AlgebraOfGraphics and CairoMakie for the plot. With Julia 1.13 or later:
-
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/EpiAware/ReportingDelays.jl")
-Pkg.add(["Distributions", "AlgebraOfGraphics", "CairoMakie"])
+Pkg.add("ReportingDelays")
 ```
 
-With Julia 1.12, or to run the tutorials, clone the repository and use its docs environment, which has every package that the README and tutorials load:
-
-```sh
-git clone https://github.com/EpiAware/ReportingDelays.jl
-cd ReportingDelays.jl
-julia --project=docs -e 'using Pkg; Pkg.instantiate()'
-julia --project=docs
-```
+The example below also uses Distributions, AlgebraOfGraphics and CairoMakie.
 
 ## Getting started
 
@@ -59,7 +49,7 @@ draw(
 )
 ```
 
-![](epxngka.png){width=600px height=450px}
+![](oshxgmc.png){width=600px height=450px}
 
 Cases are the same every day, but reports halve each weekend and are at their highest on Mondays, when the delayed ones arrive.
 
@@ -93,6 +83,12 @@ The [tutorials](/tutorials/index#tutorials) start with fitting daily counts, and
 
 ## Where to learn more
 - [GitHub Repository](https://github.com/EpiAware/ReportingDelays.jl)
+
+## Contributors
+
+Thanks to everyone who has contributed.
+
+      Sam Abbott💻
 
 ## Contributing
 

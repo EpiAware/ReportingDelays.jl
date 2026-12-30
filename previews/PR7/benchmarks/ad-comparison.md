@@ -393,13 +393,13 @@ have_data ? markdown_table(with_crashes(summarise(rel, n_total))) :
 
 | Backend                | Relative time | Relative allocations | Scenarios |
 |:---------------------- | -------------:| --------------------:| ---------:|
-| ForwardDiff            |           1.0 |                  1.0 |     16/16 |
-| Enzyme forward         |          1.37 |                 1.33 |     16/16 |
-| Enzyme reverse         |           1.4 |                 0.49 |     16/16 |
-| Mooncake reverse       |          2.69 |                 0.51 |     16/16 |
-| Mooncake forward       |          6.79 |                 2.84 |     16/16 |
-| ReverseDiff (compiled) |         16.48 |                 4.69 |     16/16 |
-| ReverseDiff (tape)     |         22.43 |                 5.97 |     16/16 |
+| ForwardDiff            |           1.0 |                  1.0 |     23/23 |
+| Enzyme forward         |          1.19 |                 1.28 |     23/23 |
+| Enzyme reverse         |          1.53 |                 0.51 |     23/23 |
+| Mooncake reverse       |          3.26 |                 0.53 |     23/23 |
+| Mooncake forward       |          6.48 |                 2.62 |     23/23 |
+| ReverseDiff (compiled) |         21.43 |                 4.44 |     23/23 |
+| ReverseDiff (tape)     |         34.79 |                 8.22 |     23/23 |
 
 ### Spread across scenarios
 
