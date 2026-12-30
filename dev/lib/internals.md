@@ -22,6 +22,7 @@ Documentation for `ReportingDelays`'s internal interface.
 - [`ReportingDelays._convolution`](#ReportingDelays._convolution)
 - [`ReportingDelays._days`](#ReportingDelays._days)
 - [`ReportingDelays._first_case`](#ReportingDelays._first_case)
+- [`ReportingDelays._known`](#ReportingDelays._known)
 - [`ReportingDelays._last_release`](#ReportingDelays._last_release)
 - [`ReportingDelays._masses`](#ReportingDelays._masses)
 - [`ReportingDelays._opened`](#ReportingDelays._opened)
@@ -143,6 +144,15 @@ _first_case(cases, reports, today) -> Any
 
 The first date of a case that is known by `today`.
 
+ReportingDelays._known
+
+```julia
+_known(table, t) -> Any
+
+```
+
+How many delays are known for the case day in column `t`, from delay 0.
+
 ReportingDelays._last_release
 
 ```julia
@@ -209,11 +219,16 @@ The log chance of one count. A count of zero is written out for the laws whose s
 ReportingDelays._score_day
 
 ```julia
-_score_day(chances::ReportingDelays._Chances, counts) -> Any
+_score_day(
+    chances::ReportingDelays._Chances,
+    counts,
+    t,
+    known
+) -> Any
 
 ```
 
-The multinomial score of the counts known for one day, under the chances of their delays divided by their sum. It is `-Inf` for a report at a delay with no chance, and 0 with no reports.
+The multinomial score of the first `known` counts of day `t`, under the chances of their delays divided by their sum. It is `-Inf` for a report at a delay with no chance, and 0 with no reports.
 
 ReportingDelays._settled
 

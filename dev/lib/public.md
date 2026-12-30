@@ -98,9 +98,11 @@ A count of 0 says that no reports were made, and `missing` that it is not known 
 Working with it, such as `2 .* table`, gives a plain matrix.
 
 # Fields
-- `counts`: the matrix.
 - `days`: the date of the case for each column.
 - `today`: the last date that reports are known for.
+- `zero_filled`: not for reading.
+  It holds the counts as plain numbers, and a 0 in it can also mean that the count is not known yet.
+  Read the table itself, or [`known_counts`](@ref ReportingDelays.known_counts) for the plain numbers of one day.
 - `left_out`: how many reports known by `today` are not in the table, by reason: `no_date`, `before_case`, `after_max_delay` and `outside_days`.
   It is empty for a table from [`as_of`](@ref).
 
@@ -364,6 +366,39 @@ julia> size(final_totals(laws, table))
 
 # See also
 - [`complete`](@ref): the counts behind the totals.
+
+## `known_counts`
+
+The counts known so far for the case day in column `t` of a reporting table, from delay 0, as plain numbers.
+
+There are as many as there are known delays, and none for a day after the table's `today`.
+Use it to work with a table without `missing`, such as in a model of your own.
+
+# Arguments
+- `table`: a reporting table, from [`reporting_table`](@ref).
+- `t`: the column of the day, so that the day is `table.days[t]`.
+
+# Returns
+A view of the table's own numbers, so copy it before you change it.
+
+# Examples
+
+```jldoctest
+julia> using ReportingDelays, Dates
+
+julia> days = Date(2026, 1, 1):Day(1):Date(2026, 1, 3);
+
+julia> table = reporting_table(days, days; today = last(days), max_delay = 2);
+
+julia> [collect(ReportingDelays.known_counts(table, t)) for t in 1:3]
+3-element Vector{Vector{Int64}}:
+ [1, 0, 0]
+ [1, 0]
+ [1]
+```
+
+# See also
+- [`reporting_table`](@ref): the table, from a line list.
 
 ## `released_on`
 
@@ -751,6 +786,7 @@ It counts by day and not by week, and a report with no case date is only counted
 - `reports`: the date of the report, in the same order.
 - `counts`: how many reports each row stands for, if not one.
   They are new reports and not running totals.
+  They can be amounts that are not whole numbers, such as weighted counts, and then need laws that allow them, such as `Normal`, or `logpdf(delay, table)`.
 
 # Keyword Arguments
 - `today`: the last date that reports are known for.

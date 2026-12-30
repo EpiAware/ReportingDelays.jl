@@ -18,6 +18,7 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 - `complete`: Draw the counts that are not known yet, and keep those that are.
 - `delay_on`: The delay of cases on one date, as a distribution over 0, 1, 2, ...
 - `final_totals`: Draw the total for each day once every report is in.
+- `known_counts`: The counts known so far for the case day in column `t` of a reporting table, from delay 0, as plain numbers.
 - `released_on`: Hold every report until the next open day, such as counts published each Thursday or an office that closes at weekends.
 - `report_date_effect`: Change how likely a case is to be reported on each date, such as fewer reports on a public holiday.
 - `report_dates`: Every date a case on one of `days` can be reported on, from the first day to the longest delay after the last one.
