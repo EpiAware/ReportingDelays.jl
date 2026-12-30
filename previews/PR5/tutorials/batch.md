@@ -2,12 +2,12 @@
 
 Some systems collect reports every day but publish them once a week. This tutorial holds reports until each Thursday, and then skips a week.
 
+The example below also uses Distributions, AlgebraOfGraphics, CairoMakie and DataFramesMeta.
+
 ```julia
 using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 ```
-
-Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics, CairoMakie and DataFramesMeta for the plots. [Set up](/tutorials/index#setup) shows how to get them.
 
 ## From a report to its release
 
@@ -42,7 +42,7 @@ draw(
 )
 ```
 
-![](bxkgdnl.png){width=600px height=450px}
+![](utozxbl.png){width=600px height=450px}
 
 A case on a Monday makes that week's release, three days later, more often than a case on a Wednesday, which has only a day. Most of the Wednesday cases wait for the release after it.
 
@@ -62,7 +62,7 @@ draw(
 )
 ```
 
-![](rtavper.png){width=600px height=450px}
+![](rehikcp.png){width=600px height=450px}
 
 Each bar is centred on a release and holds the reports made since the one before, shown by the line. The reports made after the last Thursday have not been published yet.
 
@@ -92,7 +92,7 @@ draw(
 )
 ```
 
-![](tvsjkpx.png){width=600px height=450px}
+![](xhtgzvp.png){width=600px height=450px}
 
 The release after the gap holds two weeks of reports. With a list of dates, reports made after the last one are never published, so list later releases as well if you need them.
 
@@ -115,6 +115,6 @@ draw(
 )
 ```
 
-![](fmoelrg.png){width=600px height=450px}
+![](qtwevtz.png){width=600px height=450px}
 
 Nothing comes out on a closed day, and what was held back comes out on the next open one, so the Tuesday after the holiday has three extra days of reports.

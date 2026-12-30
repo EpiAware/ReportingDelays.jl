@@ -13,9 +13,12 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 - `Convolution`: The operator that turns cases on each day into the reports to expect on each day,
 - `DelayByDay`: A reporting delay that depends on the day of the case.
 - `ReportingTable`: Counts of reports by the day of the case and the days from case to report, as `reporting_table` gives them.
+- `as_of`: Give a reporting table as it stood on an earlier date, with only the reports made by then.
 - `changed_on`: Use one delay for cases before a date and another from that date on, such as when testing got faster.
 - `complete`: Draw the counts that are not known yet, and keep those that are.
 - `delay_on`: The delay of cases on one date, as a distribution over 0, 1, 2, ...
+- `final_totals`: Draw the total for each day once every report is in.
+- `known_counts`: The counts known so far for the case day in column `t` of a reporting table, from delay 0, as plain numbers.
 - `released_on`: Hold every report until the next open day, such as counts published each Thursday or an office that closes at weekends.
 - `report_date_effect`: Change how likely a case is to be reported on each date, such as fewer reports on a public holiday.
 - `report_dates`: Every date a case on one of `days` can be reported on, from the first day to the longest delay after the last one.

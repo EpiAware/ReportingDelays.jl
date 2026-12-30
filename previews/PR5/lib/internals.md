@@ -10,6 +10,8 @@ Documentation for `ReportingDelays`'s internal interface.
 
 ## Index
 - [`ReportingDelays._Chances`](#ReportingDelays._Chances)
+- [`ReportingDelays._Effect`](#ReportingDelays._Effect)
+- [`ReportingDelays._MaybeLaws`](#ReportingDelays._MaybeLaws)
 - [`Distributions.logpdf`](#Distributions.logpdf-Tuple{AbstractArray{<:Distributions.UnivariateDistribution},%20ReportingDelays.ReportingTable})
 - [`Distributions.logpdf`](#Distributions.logpdf-Tuple{ReportingDelays.DelayByDay,%20ReportingDelays.ReportingTable})
 - [`ReportingDelays._are_chances`](#ReportingDelays._are_chances)
@@ -20,14 +22,18 @@ Documentation for `ReportingDelays`'s internal interface.
 - [`ReportingDelays._convolution`](#ReportingDelays._convolution)
 - [`ReportingDelays._days`](#ReportingDelays._days)
 - [`ReportingDelays._first_case`](#ReportingDelays._first_case)
+- [`ReportingDelays._known`](#ReportingDelays._known)
 - [`ReportingDelays._last_release`](#ReportingDelays._last_release)
 - [`ReportingDelays._masses`](#ReportingDelays._masses)
 - [`ReportingDelays._opened`](#ReportingDelays._opened)
 - [`ReportingDelays._published`](#ReportingDelays._published)
 - [`ReportingDelays._releases`](#ReportingDelays._releases)
 - [`ReportingDelays._running_totals`](#ReportingDelays._running_totals)
+- [`ReportingDelays._score_count`](#ReportingDelays._score_count)
 - [`ReportingDelays._score_day`](#ReportingDelays._score_day)
+- [`ReportingDelays._settled`](#ReportingDelays._settled)
 - [`ReportingDelays._shares`](#ReportingDelays._shares)
+- [`ReportingDelays._total_type`](#ReportingDelays._total_type)
 - [`ReportingDelays._with_week`](#ReportingDelays._with_week)
 
 ## Internal API
@@ -44,6 +50,23 @@ The chances of each delay for one day, as a law that [`_score_day`](/lib/interna
 
 **Fields**
 - `values::AbstractVector`
+
+ReportingDelays._Effect
+
+```julia
+struct _Effect{T<:Real}
+```
+
+One effect, in a type of its own so that a compiled ReverseDiff tape looks at it again on every replay.
+
+---
+
+**Fields**
+- `value::Real`
+
+ReportingDelays._MaybeLaws
+
+A distribution for each count of a table, or `missing`.
 
 ReportingDelays._are_chances
 
@@ -121,6 +144,15 @@ _first_case(cases, reports, today) -> Any
 
 The first date of a case that is known by `today`.
 
+ReportingDelays._known
+
+```julia
+_known(table, t) -> Any
+
+```
+
+How many delays are known for the case day in column `t`, from delay 0.
+
 ReportingDelays._last_release
 
 ```julia
@@ -175,14 +207,37 @@ _running_totals(p, longest) -> Matrix
 
 The chance of a report within the first 0, 1, 2, ... delays, with a column for each column of `p`. Column `t` is filled for the first `longest[t]` delays, and nothing reads the rest.
 
-ReportingDelays._score_day
+ReportingDelays._score_count
 
 ```julia
-_score_day(chances::ReportingDelays._Chances, counts) -> Any
+_score_count(law, count) -> Any
 
 ```
 
-The multinomial score of the counts known for one day, under the chances of their delays divided by their sum. It is `-Inf` for a report at a delay with no chance, and 0 with no reports.
+The log chance of one count. A count of zero is written out for the laws whose slope is `NaN` in some backends when nothing is expected, such as on a closed day.
+
+ReportingDelays._score_day
+
+```julia
+_score_day(
+    chances::ReportingDelays._Chances,
+    counts,
+    t,
+    known
+) -> Any
+
+```
+
+The multinomial score of the first `known` counts of day `t`, under the chances of their delays divided by their sum. It is `-Inf` for a report at a delay with no chance, and 0 with no reports.
+
+ReportingDelays._settled
+
+```julia
+_settled(effects) -> Any
+
+```
+
+The effects, with an infinite one taken as fixed. The hazard is flat there, at zero or one, but a slope that came with the infinity is often `NaN` and would spread to the chances.
 
 ReportingDelays._shares
 
@@ -194,6 +249,18 @@ _shares(p, rows, days) -> Any
 The share reported for each pair of a case day and a date in `rows`, in the shape of `rows`.
 
 The dates only say which cell to read, so they are kept out of the derivative.
+
+ReportingDelays._total_type
+
+```julia
+_total_type(
+    _::Type{L<:(AbstractMatrix{<:Union{Missing, Distributions.UnivariateDistribution}})},
+    table
+) -> Any
+
+```
+
+The type of a total, from the types of the counts and of the laws. It allows `missing` only where the laws do.
 
 ReportingDelays._with_week
 

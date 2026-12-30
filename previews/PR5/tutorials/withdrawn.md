@@ -2,12 +2,12 @@
 
 Some reports turn out to be wrong, such as duplicates, and are taken out again. Until then they are in the counts. This tutorial works out the reports added and the reports removed on each day, in one line each.
 
+The example below also uses Distributions, AlgebraOfGraphics, CairoMakie and DataFramesMeta.
+
 ```julia
 using ReportingDelays, Distributions, Dates
 using AlgebraOfGraphics, CairoMakie, DataFramesMeta
 ```
-
-Besides ReportingDelays, this page loads Distributions, and AlgebraOfGraphics, CairoMakie and DataFramesMeta for the plots. [Set up](/tutorials/index#setup) shows how to get them.
 
 ## Cases, a delay and the errors
 
@@ -54,7 +54,7 @@ draw(
 )
 ```
 
-![](gdmuthg.png){width=600px height=450px}
+![](ozvioji.png){width=600px height=450px}
 
 Removals follow the additions by a week or two, with the weekend dips smoothed out, as reports wait different times to be withdrawn.
 
@@ -77,7 +77,7 @@ draw(
 )
 ```
 
-![](cyftpwu.png){width=600px height=450px}
+![](qvsedfl.png){width=600px height=450px}
 
 Delays keep the published total below the true one while cases rise. It then goes above, as the errors are still in it, and comes back down to the number of true cases as they are withdrawn.
 
